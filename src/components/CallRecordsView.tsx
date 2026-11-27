@@ -31,6 +31,7 @@ import {
   CreditCard,
   Globe
 } from 'lucide-react';
+import { EditorialIllustration } from './EditorialIllustration';
 
 interface CallRecordsViewProps {
   records: CallRecord[];
@@ -328,17 +329,17 @@ export const CallRecordsView: React.FC<CallRecordsViewProps> = ({
   const getDispositionBadge = (disposition: CallRecord['disposition']) => {
     switch (disposition) {
       case 'Converted':
-        return <span className="inline-flex items-center gap-1 bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-md text-[10px] font-bold"><CheckCircle2 className="w-3 h-3 text-emerald-400" /> Converted</span>;
+        return <span className="inline-flex items-center gap-1 bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30 border px-2 py-0.5 rounded-md text-[10px] font-bold"><CheckCircle2 className="w-3 h-3 text-emerald-600 dark:text-emerald-400" /> Converted</span>;
       case 'Interested':
-        return <span className="inline-flex items-center gap-1 bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 px-2 py-0.5 rounded-md text-[10px] font-bold"><UserCheck className="w-3 h-3 text-cyan-400" /> Interested</span>;
+        return <span className="inline-flex items-center gap-1 bg-cyan-50 text-cyan-700 border-cyan-200 dark:bg-cyan-500/15 dark:text-cyan-300 dark:border-cyan-500/30 border px-2 py-0.5 rounded-md text-[10px] font-bold"><UserCheck className="w-3 h-3 text-cyan-600 dark:text-cyan-400" /> Interested</span>;
       case 'Follow-Up Needed':
-        return <span className="inline-flex items-center gap-1 bg-amber-500/15 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded-md text-[10px] font-bold"><Clock className="w-3 h-3 text-amber-400" /> Follow-Up Needed</span>;
+        return <span className="inline-flex items-center gap-1 bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30 border px-2 py-0.5 rounded-md text-[10px] font-bold"><Clock className="w-3 h-3 text-amber-600 dark:text-amber-400" /> Follow-Up Needed</span>;
       case 'No Answer':
-        return <span className="inline-flex items-center gap-1 bg-slate-800 text-slate-300 border border-slate-700 px-2 py-0.5 rounded-md text-[10px] font-bold"><PhoneOutgoing className="w-3 h-3 text-slate-400" /> No Answer</span>;
+        return <span className="inline-flex items-center gap-1 bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700 border px-2 py-0.5 rounded-md text-[10px] font-bold"><PhoneOutgoing className="w-3 h-3 text-slate-500 dark:text-slate-400" /> No Answer</span>;
       case 'Not Interested':
-        return <span className="inline-flex items-center gap-1 bg-rose-500/15 text-rose-300 border border-rose-500/30 px-2 py-0.5 rounded-md text-[10px] font-bold"><XCircle className="w-3 h-3 text-rose-400" /> Not Interested</span>;
+        return <span className="inline-flex items-center gap-1 bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-500/30 border px-2 py-0.5 rounded-md text-[10px] font-bold"><XCircle className="w-3 h-3 text-rose-600 dark:text-rose-400" /> Not Interested</span>;
       default:
-        return <span className="inline-flex items-center gap-1 bg-slate-800 text-slate-300 border border-slate-700 px-2 py-0.5 rounded-md text-[10px] font-bold">{disposition}</span>;
+        return <span className="inline-flex items-center gap-1 bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700 border px-2 py-0.5 rounded-md text-[10px] font-bold">{disposition}</span>;
     }
   };
 
@@ -349,17 +350,24 @@ export const CallRecordsView: React.FC<CallRecordsViewProps> = ({
         <div className="absolute top-0 right-0 w-80 h-80 bg-blue-500/5 dark:bg-blue-500/10 rounded-full blur-3xl pointer-events-none" />
         
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 relative z-10">
-          <div>
-            <div className="flex items-center gap-2 text-indigo-600 dark:text-indigo-400 text-xs font-mono font-bold uppercase tracking-wider mb-1">
-              <PhoneCall className="w-4 h-4 text-indigo-500 animate-pulse" />
-              <span>Telephony & Call Audit Console</span>
+          <div className="flex items-center gap-4 min-w-0">
+            <EditorialIllustration
+              variant="coaching"
+              size="xs"
+              className="hidden sm:block shrink-0"
+            />
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 text-indigo-600 dark:text-indigo-400 text-xs font-mono font-bold uppercase tracking-wider mb-1">
+                <PhoneCall className="w-4 h-4 text-indigo-500" />
+                <span>Telephony & Call Audit Console</span>
+              </div>
+              <h1 className="card-title text-xl sm:text-2xl font-black text-slate-900 dark:text-slate-100 tracking-tight">
+                Advisor Call Records & Audio Logs
+              </h1>
+              <p className="subtext text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-2xl font-medium">
+                Real-time audit directory mapping reach calls, customer talktime, disposition outcomes, CE quality marks, and playback recordings.
+              </p>
             </div>
-            <h1 className="card-title text-xl sm:text-2xl font-black text-slate-900 dark:text-slate-100 tracking-tight">
-              Advisor Call Records & Audio Logs
-            </h1>
-            <p className="subtext text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-2xl font-medium">
-              Real-time audit directory mapping reach calls, customer talktime, disposition outcomes, CE quality marks, and playback recordings.
-            </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -706,8 +714,8 @@ export const CallRecordsView: React.FC<CallRecordsViewProps> = ({
         </div>
 
         {filteredRecords.length === 0 ? (
-          <div className="p-12 text-center space-y-3">
-            <PhoneCall className="w-10 h-10 text-slate-400 dark:text-slate-600 mx-auto stroke-1" />
+          <div className="p-12 text-center space-y-4 flex flex-col items-center">
+            <EditorialIllustration variant="coaching" size="md" />
             <p className="text-sm font-semibold text-slate-600 dark:text-slate-400">No call records match your active search or filters.</p>
             <button
               onClick={() => {
@@ -868,7 +876,7 @@ export const CallRecordsView: React.FC<CallRecordsViewProps> = ({
                               onClick={() => handleTogglePlay(rec)}
                               className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-all cursor-pointer ${
                                 isPlaying 
-                                  ? 'bg-indigo-600 text-white shadow-md shadow-indigo-500/20 animate-pulse' 
+                                  ? 'bg-indigo-600 text-white shadow-md shadow-indigo-500/20' 
                                   : 'bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-indigo-600 dark:text-cyan-400 border border-slate-200 dark:border-transparent'
                               }`}
                             >
@@ -881,7 +889,7 @@ export const CallRecordsView: React.FC<CallRecordsViewProps> = ({
 
                             <div className="flex-1 space-y-1">
                               <div className="flex items-center justify-between text-[9px] font-mono text-slate-500 dark:text-slate-400">
-                                <span className="text-indigo-600 dark:text-cyan-400 font-bold">{isPlaying ? '🔊 AUDIO ACTIVE' : 'AUDIO LOG'}</span>
+                                <span className="text-indigo-600 dark:text-cyan-400 font-bold">{isPlaying ? 'AUDIO ACTIVE' : 'AUDIO LOG'}</span>
                                 <span>{isPlaying ? `${Math.round((playbackProgress / 100) * 10)}s` : rec.duration}</span>
                               </div>
                               <div className="h-1.5 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden relative">
@@ -921,21 +929,21 @@ export const CallRecordsView: React.FC<CallRecordsViewProps> = ({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 flex items-center justify-center p-4"
+            className="fixed inset-0 bg-slate-900/50 dark:bg-slate-950/75 backdrop-blur-xs z-50 flex items-center justify-center p-4"
           >
             <motion.div
               initial={{ scale: 0.95, opacity: 0, y: 15 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
               exit={{ scale: 0.95, opacity: 0, y: 15 }}
               transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-              className="bg-white border border-[#E2E8F0] rounded-2xl max-w-lg w-full p-6 shadow-2xl relative space-y-4 max-h-[90vh] overflow-y-auto"
+              className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-lg w-full p-6 shadow-2xl relative space-y-4 max-h-[90vh] overflow-y-auto text-slate-900 dark:text-slate-100"
             >
-              <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
+              <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
                 <div className="flex items-center gap-2">
-                  <PhoneCall className="w-5 h-5 text-[#3B7A75]" />
-                  <h3 className="text-base font-bold text-[#0F172A]">Log New Advisor Call Record</h3>
+                  <PhoneCall className="w-5 h-5 text-sky-600 dark:text-sky-400" />
+                  <h3 className="text-base font-bold text-slate-900 dark:text-white">Log New Advisor Call Record</h3>
                 </div>
-                <button onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-[#0F172A] cursor-pointer">
+                <button onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer">
                   <X className="w-5 h-5" />
                 </button>
               </div>
@@ -943,7 +951,7 @@ export const CallRecordsView: React.FC<CallRecordsViewProps> = ({
               <form onSubmit={handleFormSubmit} className="space-y-4 text-xs">
                 {/* Team Selection */}
                 <div>
-                  <label className="block font-semibold text-[#0F172A] mb-1">Select Advisor Team</label>
+                  <label className="block font-semibold text-slate-900 dark:text-slate-200 mb-1">Select Advisor Team</label>
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
@@ -953,8 +961,8 @@ export const CallRecordsView: React.FC<CallRecordsViewProps> = ({
                       }}
                       className={`p-2.5 rounded-xl border text-center font-bold transition-all cursor-pointer ${
                         newTeam === 'stationed'
-                          ? 'bg-teal-50 border-[#3B7A75] text-[#3B7A75] shadow-xs'
-                          : 'bg-[#F6F7F9] border-[#E2E8F0] text-[#64748B]'
+                          ? 'bg-sky-50 border-sky-500 text-sky-700 dark:bg-sky-950/60 dark:border-sky-500 dark:text-sky-300 shadow-xs'
+                          : 'bg-slate-50 border-slate-200 text-slate-600 dark:bg-slate-800/70 dark:border-slate-700 dark:text-slate-300'
                       }`}
                     >
                       Stationed Advisor
@@ -967,8 +975,8 @@ export const CallRecordsView: React.FC<CallRecordsViewProps> = ({
                       }}
                       className={`p-2.5 rounded-xl border text-center font-bold transition-all cursor-pointer ${
                         newTeam === 'virtual'
-                          ? 'bg-teal-50 border-[#3B7A75] text-[#3B7A75] shadow-xs'
-                          : 'bg-[#F6F7F9] border-[#E2E8F0] text-[#64748B]'
+                          ? 'bg-sky-50 border-sky-500 text-sky-700 dark:bg-sky-950/60 dark:border-sky-500 dark:text-sky-300 shadow-xs'
+                          : 'bg-slate-50 border-slate-200 text-slate-600 dark:bg-slate-800/70 dark:border-slate-700 dark:text-slate-300'
                       }`}
                     >
                       Virtual Advisor
@@ -978,11 +986,11 @@ export const CallRecordsView: React.FC<CallRecordsViewProps> = ({
 
                 {/* Advisor dropdown */}
                 <div>
-                  <label className="block font-semibold text-[#0F172A] mb-1">Advisor Name</label>
+                  <label className="block font-semibold text-slate-900 dark:text-slate-200 mb-1">Advisor Name</label>
                   <select
                     value={newAdvisorId}
                     onChange={(e) => setNewAdvisorId(e.target.value)}
-                    className="w-full bg-white border border-[#E2E8F0] rounded-xl p-2.5 text-[#0F172A] focus:outline-none focus:border-[#3B7A75]"
+                    className="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl p-2.5 text-slate-900 dark:text-white focus:outline-none focus:border-sky-500"
                     required
                   >
                     {newTeam === 'stationed'
@@ -1002,24 +1010,24 @@ export const CallRecordsView: React.FC<CallRecordsViewProps> = ({
                 {/* Customer Details */}
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block font-semibold text-[#0F172A] mb-1">Customer Name *</label>
+                    <label className="block font-semibold text-slate-900 dark:text-slate-200 mb-1">Customer Name *</label>
                     <input
                       type="text"
                       value={newCustomerName}
                       onChange={(e) => setNewCustomerName(e.target.value)}
                       placeholder="e.g. Tanvir Hossain"
-                      className="w-full bg-white border border-[#E2E8F0] rounded-xl p-2.5 text-[#0F172A] focus:outline-none focus:border-[#3B7A75]"
+                      className="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl p-2.5 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-sky-500"
                       required
                     />
                   </div>
                   <div>
-                    <label className="block font-semibold text-[#0F172A] mb-1">Customer Phone *</label>
+                    <label className="block font-semibold text-slate-900 dark:text-slate-200 mb-1">Customer Phone *</label>
                     <input
                       type="text"
                       value={newCustomerPhone}
                       onChange={(e) => setNewCustomerPhone(e.target.value)}
                       placeholder="+880 1712-345678"
-                      className="w-full bg-white border border-[#E2E8F0] rounded-xl p-2.5 text-[#0F172A] font-mono focus:outline-none focus:border-[#3B7A75]"
+                      className="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl p-2.5 text-slate-900 dark:text-white placeholder:text-slate-400 font-mono focus:outline-none focus:border-sky-500"
                       required
                     />
                   </div>
@@ -1028,11 +1036,11 @@ export const CallRecordsView: React.FC<CallRecordsViewProps> = ({
                 {/* Call Type & Disposition */}
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block font-semibold text-[#0F172A] mb-1">Call Type</label>
+                    <label className="block font-semibold text-slate-900 dark:text-slate-200 mb-1">Call Type</label>
                     <select
                       value={newCallType}
                       onChange={(e) => setNewCallType(e.target.value as any)}
-                      className="w-full bg-white border border-[#E2E8F0] rounded-xl p-2.5 text-[#0F172A] focus:outline-none focus:border-[#3B7A75]"
+                      className="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl p-2.5 text-slate-900 dark:text-white focus:outline-none focus:border-sky-500"
                     >
                       <option value="Outbound Reach">Outbound Reach</option>
                       <option value="Sales Closing">Sales Closing</option>
@@ -1042,11 +1050,11 @@ export const CallRecordsView: React.FC<CallRecordsViewProps> = ({
                     </select>
                   </div>
                   <div>
-                    <label className="block font-semibold text-[#0F172A] mb-1">Disposition Outcome</label>
+                    <label className="block font-semibold text-slate-900 dark:text-slate-200 mb-1">Disposition Outcome</label>
                     <select
                       value={newDisposition}
                       onChange={(e) => setNewDisposition(e.target.value as any)}
-                      className="w-full bg-white border border-[#E2E8F0] rounded-xl p-2.5 text-[#0F172A] focus:outline-none focus:border-[#3B7A75]"
+                      className="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl p-2.5 text-slate-900 dark:text-white focus:outline-none focus:border-sky-500"
                     >
                       <option value="Converted">Converted</option>
                       <option value="Interested">Interested</option>
@@ -1060,75 +1068,75 @@ export const CallRecordsView: React.FC<CallRecordsViewProps> = ({
                 {/* Duration & Quality Mark */}
                 <div className="grid grid-cols-3 gap-3">
                   <div>
-                    <label className="block font-semibold text-[#0F172A] mb-1">Duration (Min)</label>
+                    <label className="block font-semibold text-slate-900 dark:text-slate-200 mb-1">Duration (Min)</label>
                     <input
                       type="number"
                       min="0"
                       value={newDurationMin}
                       onChange={(e) => setNewDurationMin(e.target.value)}
-                      className="w-full bg-white border border-[#E2E8F0] rounded-xl p-2.5 font-mono text-[#0F172A] focus:outline-none focus:border-[#3B7A75]"
+                      className="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl p-2.5 font-mono text-slate-900 dark:text-white focus:outline-none focus:border-sky-500"
                     />
                   </div>
                   <div>
-                    <label className="block font-semibold text-[#0F172A] mb-1">Duration (Sec)</label>
+                    <label className="block font-semibold text-slate-900 dark:text-slate-200 mb-1">Duration (Sec)</label>
                     <input
                       type="number"
                       min="0"
                       max="59"
                       value={newDurationSec}
                       onChange={(e) => setNewDurationSec(e.target.value)}
-                      className="w-full bg-white border border-[#E2E8F0] rounded-xl p-2.5 font-mono text-[#0F172A] focus:outline-none focus:border-[#3B7A75]"
+                      className="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl p-2.5 font-mono text-slate-900 dark:text-white focus:outline-none focus:border-sky-500"
                     />
                   </div>
                   <div>
-                    <label className="block font-semibold text-[#0F172A] mb-1">CE Mark (%)</label>
+                    <label className="block font-semibold text-slate-900 dark:text-slate-200 mb-1">QA Score (%)</label>
                     <input
                       type="number"
                       min="0"
                       max="100"
                       value={newQualityScore}
                       onChange={(e) => setNewQualityScore(e.target.value)}
-                      className="w-full bg-white border border-[#E2E8F0] rounded-xl p-2.5 font-mono text-[#0F172A] focus:outline-none focus:border-[#3B7A75]"
+                      className="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl p-2.5 font-mono text-slate-900 dark:text-white focus:outline-none focus:border-sky-500"
                     />
                   </div>
                 </div>
 
                 {/* Google Drive Link */}
                 <div>
-                  <label className="block font-semibold text-[#0F172A] mb-1">Google Drive Recording / Folder URL</label>
+                  <label className="block font-semibold text-slate-900 dark:text-slate-200 mb-1">Google Drive Recording / Folder URL</label>
                   <input
                     type="text"
                     value={newRecordingUrl}
                     onChange={(e) => setNewRecordingUrl(e.target.value)}
                     placeholder="https://drive.google.com/drive/folders/... or file link"
-                    className="w-full bg-white border border-[#E2E8F0] rounded-xl p-2.5 text-[#0F172A] font-mono text-xs placeholder-slate-400 focus:outline-none focus:border-[#3B7A75]"
+                    className="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl p-2.5 text-slate-900 dark:text-white font-mono text-xs placeholder:text-slate-400 focus:outline-none focus:border-sky-500"
                   />
                 </div>
 
                 {/* Call Notes */}
                 <div>
-                  <label className="block font-semibold text-[#0F172A] mb-1">Call Notes & Remarks</label>
+                  <label className="block font-semibold text-slate-900 dark:text-slate-200 mb-1">Call Notes &amp; Remarks</label>
                   <textarea
                     rows={3}
                     value={newNotes}
                     onChange={(e) => setNewNotes(e.target.value)}
                     placeholder="Enter call outcome details, student course interest, payment method..."
-                    className="w-full bg-white border border-[#E2E8F0] rounded-xl p-2.5 text-[#0F172A] placeholder-slate-400 focus:outline-none focus:border-[#3B7A75]"
+                    className="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl p-2.5 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-sky-500"
                   />
                 </div>
 
                 {/* Submit Actions */}
-                <div className="flex justify-end gap-2 pt-3 border-t border-[#E2E8F0]">
+                <div className="flex justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
                   <button
                     type="button"
                     onClick={() => setIsModalOpen(false)}
-                    className="px-4 py-2 rounded-xl text-[#64748B] hover:text-[#0F172A] font-semibold cursor-pointer"
+                    className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="bg-[#3B7A75] hover:bg-[#326965] text-white font-bold px-5 py-2 rounded-xl shadow-xs transition-all cursor-pointer"
+                    className="bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white font-bold px-5 py-2 rounded-xl shadow-xs transition-all cursor-pointer"
                   >
                     Save Call Record
                   </button>
@@ -1146,48 +1154,48 @@ export const CallRecordsView: React.FC<CallRecordsViewProps> = ({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 flex items-center justify-center p-4 overflow-y-auto"
+            className="fixed inset-0 bg-slate-900/50 dark:bg-slate-950/75 backdrop-blur-xs z-50 flex items-center justify-center p-4 overflow-y-auto"
           >
             <motion.div
               initial={{ scale: 0.95, opacity: 0, y: 15 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
               exit={{ scale: 0.95, opacity: 0, y: 15 }}
               transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-              className="bg-white border border-[#E2E8F0] rounded-2xl max-w-lg w-full p-6 shadow-2xl relative space-y-4 my-8"
+              className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-lg w-full p-6 shadow-2xl relative space-y-4 my-8 text-slate-900 dark:text-slate-100"
             >
-              <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
+              <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
                 <div className="flex items-center gap-2">
-                  <FileAudio className="w-5 h-5 text-[#3B7A75] animate-pulse" />
+                  <FileAudio className="w-5 h-5 text-sky-600 dark:text-sky-400" />
                   <div>
-                    <h3 className="text-base font-bold text-[#0F172A]">{driveEmbedRecord.advisorName}</h3>
-                    <p className="text-xs text-[#64748B]">Google Drive Call Audit Player</p>
+                    <h3 className="text-base font-bold text-slate-900 dark:text-white">{driveEmbedRecord.advisorName}</h3>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">Google Drive Call Audit Player</p>
                   </div>
                 </div>
                 <button 
                   onClick={() => setDriveEmbedRecord(null)} 
-                  className="text-slate-400 hover:text-[#0F172A] p-1 rounded-lg hover:bg-slate-100 cursor-pointer"
+                  className="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
               {/* In-App Direct Audio Player Engine */}
-              <div className="bg-[#F6F7F9] border border-[#E2E8F0] p-3.5 rounded-2xl space-y-3">
+              <div className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 p-3.5 rounded-2xl space-y-3">
                 <div className="flex items-center justify-between text-xs font-mono">
-                  <span className="text-[#3B7A75] font-bold flex items-center gap-1.5">
-                    <Volume2 className="w-4 h-4 text-[#3B7A75]" />
+                  <span className="text-sky-700 dark:text-sky-400 font-bold flex items-center gap-1.5">
+                    <Volume2 className="w-4 h-4 text-sky-600 dark:text-sky-400" />
                     IN-APP AUDIO PLAYER ENGINE
                   </span>
-                  <span className="text-[#64748B]">{driveEmbedRecord.duration}</span>
+                  <span className="text-slate-500 dark:text-slate-400">{driveEmbedRecord.duration}</span>
                 </div>
 
-                <div className="flex items-center gap-3 bg-white p-2.5 rounded-xl border border-[#E2E8F0]">
+                <div className="flex items-center gap-3 bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700">
                   <button
                     onClick={() => handleTogglePlay(driveEmbedRecord)}
                     className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer ${
                       activePlayingId === driveEmbedRecord.id
                         ? 'bg-rose-600 hover:bg-rose-700 text-white shadow-xs'
-                        : 'bg-[#3B7A75] hover:bg-[#326965] text-white shadow-xs'
+                        : 'bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white shadow-xs'
                     }`}
                   >
                     {activePlayingId === driveEmbedRecord.id ? (
@@ -1204,10 +1212,10 @@ export const CallRecordsView: React.FC<CallRecordsViewProps> = ({
                   </button>
 
                   <div className="flex-1 space-y-1 text-right">
-                    <p className="text-[10px] text-[#3B7A75] font-semibold truncate">
-                      {activePlayingId === driveEmbedRecord.id ? '🔊 Playing Audio & Speech Output...' : 'Ready to stream audio'}
+                    <p className="text-[10px] text-sky-700 dark:text-sky-400 font-semibold truncate">
+                      {activePlayingId === driveEmbedRecord.id ? 'Playing Audio & Speech Output...' : 'Ready to stream audio'}
                     </p>
-                    <p className="text-[9px] text-[#64748B] font-mono">Web Audio Synth + Voice Synthesizer</p>
+                    <p className="text-[9px] text-slate-500 dark:text-slate-400 font-mono">Web Audio Synth + Voice Synthesizer</p>
                   </div>
                 </div>
               </div>
@@ -1216,24 +1224,24 @@ export const CallRecordsView: React.FC<CallRecordsViewProps> = ({
               <div className="space-y-3">
                 {driveEmbedRecord.recordingUrl ? (
                   isFolderUrl(driveEmbedRecord.recordingUrl) ? (
-                    <div className="bg-amber-50/60 border border-amber-200 p-4 rounded-2xl space-y-3">
+                    <div className="bg-amber-50/80 dark:bg-amber-950/35 border border-amber-200 dark:border-amber-800/60 p-4 rounded-2xl space-y-3">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                          <Folder className="w-5 h-5 text-amber-600 shrink-0" />
-                          <span className="font-mono text-amber-900 font-bold text-xs uppercase tracking-wider">
+                          <Folder className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0" />
+                          <span className="font-mono text-amber-900 dark:text-amber-200 font-bold text-xs uppercase tracking-wider">
                             GOOGLE DRIVE CALL AUDIO FOLDER
                           </span>
                         </div>
-                        <span className="text-[10px] bg-amber-100 border border-amber-300 text-amber-900 px-2 py-0.5 rounded-full font-bold">
+                        <span className="text-[10px] bg-amber-100 dark:bg-amber-900/60 border border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200 px-2 py-0.5 rounded-md font-bold">
                           Folder Link
                         </span>
                       </div>
 
-                      <p className="text-xs text-[#0F172A] leading-relaxed">
+                      <p className="text-xs text-slate-800 dark:text-slate-200 leading-relaxed">
                         This link points to a <strong>Google Drive Call Audio Folder</strong> containing team call recordings. Click below to open and listen to the files inside Drive:
                       </p>
 
-                      <div className="bg-white border border-amber-200 p-2.5 rounded-xl text-xs font-mono text-amber-800 truncate">
+                      <div className="bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800/60 p-2.5 rounded-xl text-xs font-mono text-amber-800 dark:text-amber-300 truncate">
                         {driveEmbedRecord.recordingUrl}
                       </div>
 
@@ -1249,14 +1257,14 @@ export const CallRecordsView: React.FC<CallRecordsViewProps> = ({
                       </a>
                     </div>
                   ) : (
-                    <div className="bg-[#F6F7F9] border border-[#E2E8F0] p-3 rounded-2xl space-y-2">
-                      <div className="flex items-center justify-between text-xs text-[#64748B] mb-1">
-                        <span className="font-mono text-[#3B7A75] font-bold">GOOGLE DRIVE EMBEDDED STREAM</span>
+                    <div className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 p-3 rounded-2xl space-y-2">
+                      <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 mb-1">
+                        <span className="font-mono text-sky-700 dark:text-sky-400 font-bold">GOOGLE DRIVE EMBEDDED STREAM</span>
                         <a
                           href={driveEmbedRecord.recordingUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="text-[#3B7A75] hover:underline text-[11px] flex items-center gap-1 font-semibold"
+                          className="text-sky-700 dark:text-sky-400 hover:underline text-[11px] flex items-center gap-1 font-semibold"
                         >
                           <span>Open Drive File</span>
                           <ExternalLink className="w-3 h-3" />
@@ -1268,39 +1276,39 @@ export const CallRecordsView: React.FC<CallRecordsViewProps> = ({
                         height="150"
                         allow="autoplay"
                         title="Google Drive Call Recording Player"
-                        className="rounded-xl border border-[#E2E8F0] bg-white shadow-inner"
+                        className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 shadow-inner"
                       />
                     </div>
                   )
                 ) : (
-                  <div className="p-4 bg-[#F6F7F9] border border-[#E2E8F0] rounded-xl text-center text-xs text-[#64748B]">
+                  <div className="p-4 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl text-center text-xs text-slate-500 dark:text-slate-400">
                     No Google Drive recording link configured for this record.
                   </div>
                 )}
 
                 {/* Drive Link Notice & Troubleshooting */}
-                <div className="bg-amber-50 border border-amber-200 p-3 rounded-xl text-[11px] text-amber-950 leading-relaxed space-y-1">
-                  <div className="flex items-center gap-1.5 font-bold text-amber-900">
-                    <AlertCircle className="w-4 h-4 shrink-0 text-amber-600" />
-                    <span>Google Drive Access & Link Permission</span>
+                <div className="bg-amber-50 dark:bg-amber-950/35 border border-amber-200 dark:border-amber-800/60 p-3 rounded-xl text-[11px] text-amber-950 dark:text-amber-200 leading-relaxed space-y-1">
+                  <div className="flex items-center gap-1.5 font-bold text-amber-900 dark:text-amber-300">
+                    <AlertCircle className="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                    <span>Google Drive Access &amp; Link Permission</span>
                   </div>
                   <p>
-                    If Google Drive displays <strong className="text-amber-950 font-mono">"Sorry, the file you have requested does not exist"</strong>, please ensure:
+                    If Google Drive displays <strong className="text-amber-950 dark:text-amber-100 font-mono">&ldquo;Sorry, the file you have requested does not exist&rdquo;</strong>, please ensure:
                   </p>
-                  <ul className="list-disc list-inside space-y-0.5 text-amber-900/90 text-[10.5px]">
-                    <li>The file sharing in Google Drive is set to <strong>"Anyone with the link can view"</strong>.</li>
+                  <ul className="list-disc list-inside space-y-0.5 text-amber-900/90 dark:text-amber-200/80 text-[10.5px]">
+                    <li>The file sharing in Google Drive is set to <strong>&ldquo;Anyone with the link can view&rdquo;</strong>.</li>
                     <li>Or paste a valid, shared Drive / MP3 link in the link editor below.</li>
                   </ul>
                 </div>
               </div>
 
               {/* Link Editor */}
-              <div className="bg-[#F6F7F9] p-3.5 rounded-xl border border-[#E2E8F0] space-y-2">
+              <div className="bg-slate-50 dark:bg-slate-800/60 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700/80 space-y-2">
                 <div className="flex items-center justify-between">
-                  <label className="text-[11px] font-semibold text-[#0F172A]">Recording Link URL</label>
+                  <label className="text-[11px] font-semibold text-slate-900 dark:text-slate-200">Recording Link URL</label>
                   <button
                     onClick={() => setIsEditingUrl(!isEditingUrl)}
-                    className="text-[10px] text-[#3B7A75] hover:underline font-semibold cursor-pointer"
+                    className="text-[10px] text-sky-700 dark:text-sky-400 hover:underline font-semibold cursor-pointer"
                   >
                     {isEditingUrl ? 'Cancel Edit' : 'Edit Recording Link'}
                   </button>
@@ -1313,7 +1321,7 @@ export const CallRecordsView: React.FC<CallRecordsViewProps> = ({
                       value={editUrlInput}
                       onChange={(e) => setEditUrlInput(e.target.value)}
                       placeholder="https://drive.google.com/file/d/.../view or direct MP3 link"
-                      className="w-full bg-white border border-[#E2E8F0] rounded-lg px-3 py-1.5 text-xs text-[#0F172A] focus:outline-none focus:border-[#3B7A75] font-mono"
+                      className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-sky-500 font-mono"
                     />
                     <button
                       onClick={() => {
@@ -1324,26 +1332,26 @@ export const CallRecordsView: React.FC<CallRecordsViewProps> = ({
                         }
                         setIsEditingUrl(false);
                       }}
-                      className="w-full bg-[#3B7A75] hover:bg-[#326965] text-white font-bold py-1.5 rounded-lg text-xs transition-colors cursor-pointer"
+                      className="w-full bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white font-bold py-1.5 rounded-lg text-xs transition-colors cursor-pointer"
                     >
                       Save Updated Recording URL
                     </button>
                   </div>
                 ) : (
-                  <p className="text-[11px] text-[#64748B] font-mono truncate bg-white p-2 rounded-lg border border-[#E2E8F0]">
+                  <p className="text-[11px] text-slate-600 dark:text-slate-300 font-mono truncate bg-white dark:bg-slate-900 p-2 rounded-lg border border-slate-200 dark:border-slate-700">
                     {driveEmbedRecord.recordingUrl || 'No URL configured'}
                   </p>
                 )}
               </div>
 
               {/* Details summary */}
-              <div className="bg-[#F6F7F9] p-3.5 rounded-xl border border-[#E2E8F0] space-y-2 text-xs">
-                <div className="flex items-center justify-between text-[#0F172A] text-[11px]">
+              <div className="bg-slate-50 dark:bg-slate-800/60 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700/80 space-y-2 text-xs">
+                <div className="flex items-center justify-between text-slate-900 dark:text-slate-200 text-[11px]">
                   <span>Call Type: <strong>{driveEmbedRecord.callType}</strong></span>
-                  <span className="text-emerald-700 font-bold">Grade: {driveEmbedRecord.qualityScore}%</span>
+                  <span className="text-emerald-700 dark:text-emerald-400 font-bold">QA Score: {driveEmbedRecord.qualityScore}%</span>
                 </div>
                 {driveEmbedRecord.notes && (
-                  <p className="text-[#0F172A] text-[11px] bg-white p-2 rounded-lg border border-[#E2E8F0]">
+                  <p className="text-slate-800 dark:text-slate-200 text-[11px] bg-white dark:bg-slate-900 p-2 rounded-lg border border-slate-200 dark:border-slate-700">
                     <strong>Audit Remarks:</strong> {driveEmbedRecord.notes}
                   </p>
                 )}
@@ -1356,7 +1364,7 @@ export const CallRecordsView: React.FC<CallRecordsViewProps> = ({
                     href={driveEmbedRecord.recordingUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="flex-1 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 transition-all shadow-md"
+                    className="flex-1 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 transition-all shadow-xs"
                   >
                     <span>Open in Drive New Tab</span>
                     <ExternalLink className="w-3.5 h-3.5" />
@@ -1364,7 +1372,7 @@ export const CallRecordsView: React.FC<CallRecordsViewProps> = ({
                 )}
                 <button
                   onClick={() => setDriveEmbedRecord(null)}
-                  className="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold rounded-xl text-xs transition-all cursor-pointer"
+                  className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 font-bold rounded-xl text-xs transition-all cursor-pointer"
                 >
                   Close
                 </button>

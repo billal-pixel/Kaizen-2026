@@ -288,6 +288,7 @@ export const parseMatrixData = (rawData: any[][], targetTeam: 'auto' | 'statione
     const talktimeCol = findHeaderIndex(headers, ['talk time', 'talktime'], ['actual']);
     const meetingCol = findHeaderIndex(headers, ['meeting', 'meeting time']);
     const actualTtCol = findHeaderIndex(headers, ['actual talk time', 'actual talktime', 'actual talk', 'pd/dispo']);
+    const qaScoreCol = findHeaderIndex(headers, ['qa score', 'qascore', 'qa'], ['team', 'leader', 'trainer']);
     const ceCol = findHeaderIndex(headers, ['ce count', 'cecount'], ['service', 'auth', 'device', 'licence']);
     const salesCol = findHeaderIndex(headers, ['final sales', 'final sales data', 'sales'], ['yesterday', 'raw', 'mismatch', 'overlap', 'offline', 'refund', 'target']);
     const salesTargetCol = findHeaderIndex(headers, ['advisor sales target', 'sales target', 'target'], ['score', 'remark', 'tt']);
@@ -323,7 +324,10 @@ export const parseMatrixData = (rawData: any[][], targetTeam: 'auto' | 'statione
       const talkTime = talktimeCol !== -1 && row[talktimeCol] !== undefined ? cleanStr(row[talktimeCol], '00:00:00') : cleanStr(row[13], '00:00:00');
       const meeting = meetingCol !== -1 && row[meetingCol] !== undefined ? cleanStr(row[meetingCol], '00:00:00') : cleanStr(row[14], '00:00:00');
       const actualTalkTime = actualTtCol !== -1 && row[actualTtCol] !== undefined ? cleanStr(row[actualTtCol], talkTime) : cleanStr(row[16], talkTime);
-      const ceCount = ceCol !== -1 && row[ceCol] !== undefined ? cleanNum(row[ceCol]) : cleanNum(row[18]);
+      const qaScore = qaScoreCol !== -1 && row[qaScoreCol] !== undefined
+        ? cleanStr(row[qaScoreCol], '100%')
+        : (row[18] !== undefined && String(row[18]).includes('%') ? cleanStr(row[18], '100%') : '100%');
+      const ceCount = ceCol !== -1 && row[ceCol] !== undefined ? cleanNum(row[ceCol]) : 0; // Do not read Col 18 (QA Score) as CE Count
       const finalSales = salesCol !== -1 && row[salesCol] !== undefined ? cleanNum(row[salesCol]) : cleanNum(row[25]);
       const advisorSalesTarget = salesTargetCol !== -1 && row[salesTargetCol] !== undefined ? cleanNum(row[salesTargetCol]) : 0;
       const overallKpi = kpiCol !== -1 && row[kpiCol] !== undefined ? cleanStr(row[kpiCol], 'PIP') : cleanStr(row[27], 'PIP');
@@ -346,6 +350,7 @@ export const parseMatrixData = (rawData: any[][], targetTeam: 'auto' | 'statione
         talkTime,
         meeting,
         actualTalkTime,
+        qaScore,
         ceCount,
         finalSales,
         advisorSalesTarget: advisorSalesTarget || undefined,

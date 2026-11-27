@@ -197,10 +197,7 @@ export const AutoSyncBar: React.FC<AutoSyncBarProps> = React.memo(({
               {/* Status Badge: Soft Pastel Green with Dark Green text */}
               {autoSyncEnabled ? (
                 <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-[#DCFCE7] text-[#15803D] border border-[#BBF7D0] leading-none">
-                  <span className="relative flex h-1.5 w-1.5 items-center justify-center">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-75"></span>
-                    <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-[#15803D]"></span>
-                  </span>
+                  <span className="inline-flex rounded-full h-1.5 w-1.5 bg-[#15803D]" />
                   <span>LIVE</span>
                 </span>
               ) : (
@@ -212,7 +209,7 @@ export const AutoSyncBar: React.FC<AutoSyncBarProps> = React.memo(({
 
             <div className="text-[11px] text-slate-500 dark:text-slate-300 mt-1 flex items-center gap-1.5 leading-none">
               {isSyncing ? (
-                <span className="text-indigo-600 dark:text-indigo-300 font-semibold animate-pulse flex items-center gap-1 leading-none">
+                <span className="text-indigo-600 dark:text-indigo-300 font-semibold flex items-center gap-1 leading-none">
                   <RefreshCw className="w-3 h-3 animate-spin" />
                   <span>Fetching live data...</span>
                 </span>

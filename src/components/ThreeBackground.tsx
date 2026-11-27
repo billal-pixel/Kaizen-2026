@@ -3,12 +3,14 @@ import * as THREE from 'three';
 
 export type ThreeBgStyle = 'cyber_grid' | 'neural_constellation' | 'floating_prisms' | 'starfield_warp';
 export type ThreeBgIntensity = 'subtle' | 'balanced' | 'vivid';
+export type ThreeBgPalette = 'ocean' | 'indigo' | 'emerald' | 'slate';
 
 interface ThreeBackgroundProps {
   style?: ThreeBgStyle;
   intensity?: ThreeBgIntensity;
   speed?: number; // 0.5, 1, 1.5
   theme?: 'light' | 'dark';
+  palette?: ThreeBgPalette;
   interactive?: boolean;
   enabled?: boolean;
 }
@@ -18,6 +20,7 @@ export const ThreeBackground: React.FC<ThreeBackgroundProps> = React.memo(({
   intensity = 'balanced',
   speed = 1,
   theme = 'dark',
+  palette = 'ocean',
   interactive = true,
   enabled = true,
 }) => {
@@ -56,18 +59,60 @@ export const ThreeBackground: React.FC<ThreeBackgroundProps> = React.memo(({
     const camera = new THREE.PerspectiveCamera(55, width / height, 0.1, 1000);
     camera.position.z = 30;
 
-    // Unified Sky Blue Color Matrix
+    // Dynamic Palette Color Matrix (Light & Dark calibrated)
     const isDark = theme === 'dark';
-    const primarySky = isDark ? 0x38bdf8 : 0x0284c7;   // Sky-400 : Sky-600
-    const secondarySky = isDark ? 0x0ea5e9 : 0x0369a1; // Sky-500 : Sky-700
-    const accentSky = isDark ? 0x7dd3fc : 0x38bdf8;    // Sky-300 : Sky-400
-    const highlightSky = isDark ? 0xe0f2fe : 0xbae6fd; // Sky-100 : Sky-200
-    const fogColor = isDark ? 0x0b0f19 : 0xf0f9ff;     // Sleek Dark-950 : Crisp light sky blue #F0F9FF
+    const paletteMap: Record<ThreeBgPalette, {
+      primary: number;
+      secondary: number;
+      accent: number;
+      highlight: number;
+      fog: number;
+      ambient: number;
+    }> = {
+      ocean: {
+        primary: isDark ? 0x38bdf8 : 0x0284c7,
+        secondary: isDark ? 0x0ea5e9 : 0x0369a1,
+        accent: isDark ? 0x7dd3fc : 0x38bdf8,
+        highlight: isDark ? 0xe0f2fe : 0xbae6fd,
+        fog: isDark ? 0x091124 : 0xf0f9ff,
+        ambient: 0xf0f9ff,
+      },
+      indigo: {
+        primary: isDark ? 0x818cf8 : 0x4f46e5,
+        secondary: isDark ? 0x6366f1 : 0x4338ca,
+        accent: isDark ? 0xa5b4fc : 0x818cf8,
+        highlight: isDark ? 0xe0e7ff : 0xc7d2fe,
+        fog: isDark ? 0x0b0e23 : 0xf5f6fc,
+        ambient: 0xeef2ff,
+      },
+      emerald: {
+        primary: isDark ? 0x34d399 : 0x059669,
+        secondary: isDark ? 0x10b981 : 0x047857,
+        accent: isDark ? 0x6ee7b7 : 0x34d399,
+        highlight: isDark ? 0xd1fae5 : 0xa7f3d0,
+        fog: isDark ? 0x071614 : 0xf3faf7,
+        ambient: 0xecfdf5,
+      },
+      slate: {
+        primary: isDark ? 0x94a3b8 : 0x334155,
+        secondary: isDark ? 0x64748b : 0x475569,
+        accent: isDark ? 0xcbd5e1 : 0x64748b,
+        highlight: isDark ? 0xf1f5f9 : 0xcbd5e1,
+        fog: isDark ? 0x0a0e17 : 0xf6f7f9,
+        ambient: 0xf8fafc,
+      },
+    };
+    const colors = paletteMap[palette] || paletteMap.ocean;
+    const primarySky = colors.primary;
+    const secondarySky = colors.secondary;
+    const accentSky = colors.accent;
+    const highlightSky = colors.highlight;
+    const fogColor = colors.fog;
 
     scene.fog = new THREE.FogExp2(fogColor, 0.015);
 
-    // Sky-Tinted Atmospheric Directional & Ambient Lighting
-    const ambientLight = new THREE.AmbientLight(0xf0f9ff, isDark ? 0.9 : 1.5);
+    // Palette-Tinted Atmospheric Directional & Ambient Lighting
+    const ambientLight = new THREE.AmbientLight(colors.ambient, isDark ? 0.9 : 1.5);
     scene.add(ambientLight);
 
     const dirLight1 = new THREE.DirectionalLight(primarySky, isDark ? 1.6 : 1.2);
@@ -535,7 +580,7 @@ export const ThreeBackground: React.FC<ThreeBackgroundProps> = React.memo(({
         container.innerHTML = '';
       }
     };
-  }, [style, speed, theme, interactive, enabled]);
+  }, [style, speed, theme, palette, interactive, enabled]);
 
   if (!enabled) return null;
 

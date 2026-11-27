@@ -5,6 +5,7 @@ import { getNumericKpi, formatKpiDisplay } from '../utils/sheetParser';
 import { evaluateAdvisorKpiAlert } from '../utils/kpiAlertSystem';
 import { AnimatedCounter } from './AnimatedCounter';
 import { AdvisorKpiSparkline } from './AdvisorKpiSparkline';
+import { EditorialIllustration } from './EditorialIllustration';
 import { 
   Search, 
   Filter, 
@@ -170,6 +171,11 @@ export const VirtualTeamView: React.FC<VirtualTeamViewProps> = ({
           const numB = getNumericKpi(b.overallKpi);
           return sortOrder === 'asc' ? numA - numB : numB - numA;
         }
+        if (sortField === 'qaScore') {
+          const qaA = parseFloat(String(a.qaScore ?? (a.ceCount > 1 ? a.ceCount : 0)).replace(/[^0-9.]/g, '')) || 0;
+          const qaB = parseFloat(String(b.qaScore ?? (b.ceCount > 1 ? b.ceCount : 0)).replace(/[^0-9.]/g, '')) || 0;
+          return sortOrder === 'asc' ? qaA - qaB : qaB - qaA;
+        }
         const valA = a[sortField];
         const valB = b[sortField];
         if (typeof valA === 'number' && typeof valB === 'number') {
@@ -191,10 +197,19 @@ export const VirtualTeamView: React.FC<VirtualTeamViewProps> = ({
     }
   };
 
+  const formatVirtualQa = (advisor: VirtualAdvisor): string => {
+    if (advisor.qaScore !== undefined && advisor.qaScore !== null && String(advisor.qaScore).trim() !== '') {
+      const s = String(advisor.qaScore).trim();
+      return s.includes('%') ? s : `${s}%`;
+    }
+    if (advisor.ceCount > 1) return `${advisor.ceCount}%`;
+    return '—';
+  };
+
   const handleExportCsv = () => {
     const headers = [
       'Employee ID', 'Advisor Name', 'TL Team', 'Advisor Designation', 'Lead ID', 
-      'Reach Call', 'Talk Time', 'Meeting', 'Actual Talk Time', 'CE Count', 
+      'Reach Call', 'Talk Time', 'Meeting', 'Actual Talk Time', 'QA Score', 
       'Final Sales', 'Overall KPI', 'Exam', 'TT Amount', 'Final Incentive', 'Total Salary'
     ];
 
@@ -208,7 +223,7 @@ export const VirtualTeamView: React.FC<VirtualTeamViewProps> = ({
       `"${a.talkTime}"`,
       `"${a.meeting}"`,
       `"${a.actualTalkTime}"`,
-      a.ceCount,
+      `"${formatVirtualQa(a)}"`,
       a.finalSales,
       a.overallKpi,
       `"${a.exam}"`,
@@ -271,7 +286,7 @@ export const VirtualTeamView: React.FC<VirtualTeamViewProps> = ({
               Virtual Advisors Performance Hub
             </h2>
             <p className="subtext text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-2xl font-medium">
-              Tracking virtual reach calls, total talk time, meeting durations, actual call disposition times, CE counts, final sales, TT amounts, incentives, and total payroll.
+              Tracking virtual reach calls, total talk time, meeting durations, actual call disposition times, QA scores, final sales, TT amounts, incentives, and total payroll.
             </p>
           </div>
 
@@ -440,7 +455,7 @@ export const VirtualTeamView: React.FC<VirtualTeamViewProps> = ({
               className="bg-transparent text-sky-700 dark:text-sky-300 font-bold focus:outline-none cursor-pointer pr-1"
             >
               <option value="all" className="bg-white dark:bg-[#10192e] text-slate-900 dark:text-slate-200">All Tiers</option>
-              <option value="alert" className="bg-rose-50 dark:bg-rose-950 text-rose-700 dark:text-rose-300 font-bold">🚨 At-Risk (3x Drop Alert)</option>
+              <option value="alert" className="bg-rose-50 dark:bg-rose-950 text-rose-700 dark:text-rose-300 font-bold">At-Risk (3x Drop Alert)</option>
               <option value="high" className="bg-white dark:bg-[#10192e] text-slate-900 dark:text-slate-200">High (90%+)</option>
               <option value="medium" className="bg-white dark:bg-[#10192e] text-slate-900 dark:text-slate-200">Mid (80-89%)</option>
               <option value="low" className="bg-white dark:bg-[#10192e] text-slate-900 dark:text-slate-200">Needs Help (&lt;80%)</option>
@@ -525,9 +540,9 @@ export const VirtualTeamView: React.FC<VirtualTeamViewProps> = ({
                     <th className="p-3.5 text-right min-w-[95px]">Talk Time</th>
                     <th className="p-3.5 text-right min-w-[90px]">Meeting</th>
                     <th className="p-3.5 text-right min-w-[110px]">Actual Talktime</th>
-                    <th className="p-3.5 text-right min-w-[80px]">
-                      <button onClick={() => handleSort('ceCount')} className="flex items-center gap-1 justify-end hover:text-rose-600 dark:hover:text-rose-400 transition-colors cursor-pointer">
-                        <span>CE Count</span>
+                    <th className="p-3.5 text-right min-w-[85px]">
+                      <button onClick={() => handleSort('qaScore')} className="flex items-center gap-1 justify-end hover:text-rose-600 dark:hover:text-rose-400 transition-colors cursor-pointer" title="Quality Assurance Score from Google Sheet">
+                        <span>QA Score</span>
                         <ArrowUpDown className="w-3 h-3 text-slate-400" />
                       </button>
                     </th>
@@ -560,9 +575,7 @@ export const VirtualTeamView: React.FC<VirtualTeamViewProps> = ({
                     <tr>
                       <td colSpan={13} className="py-14 px-4 text-center">
                         <div className="max-w-md mx-auto flex flex-col items-center justify-center">
-                          <div className="w-12 h-12 rounded-2xl bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center mb-3">
-                            <Search className="w-6 h-6" />
-                          </div>
+                          <EditorialIllustration variant="coaching" size="md" className="mb-4" />
                           <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100">No Virtual Advisors Found</h4>
                           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-sm">
                             {searchTerm 
@@ -634,9 +647,9 @@ export const VirtualTeamView: React.FC<VirtualTeamViewProps> = ({
                             </td>
                             <td className="p-2">
                               <input
-                                type="number"
-                                value={editForm.ceCount ?? 0}
-                                onChange={(e) => setEditForm({ ...editForm, ceCount: Number(e.target.value) })}
+                                type="text"
+                                value={editForm.qaScore ?? (advisor.ceCount > 1 ? `${advisor.ceCount}%` : '100%')}
+                                onChange={(e) => setEditForm({ ...editForm, qaScore: e.target.value })}
                                 className="bg-white dark:bg-[#10192e] border border-slate-200 dark:border-[#24355a] text-xs text-slate-800 dark:text-slate-200 rounded px-2 py-1 w-full text-right font-mono"
                               />
                             </td>
@@ -735,7 +748,7 @@ export const VirtualTeamView: React.FC<VirtualTeamViewProps> = ({
                           }}
                           className={`transition-colors group cursor-pointer ${
                             alertStatus.isTriggered
-                              ? 'bg-rose-50/60 dark:bg-rose-950/25 hover:bg-rose-100/60 dark:hover:bg-rose-950/45 border-l-4 border-l-rose-500'
+                              ? 'bg-rose-50/70 dark:bg-rose-950/30 hover:bg-rose-100/70 dark:hover:bg-rose-950/45'
                               : 'hover:bg-slate-50 dark:hover:bg-[#15223c]/60'
                           }`}
                           onClick={() => onSelectAdvisor(advisor)}
@@ -746,7 +759,7 @@ export const VirtualTeamView: React.FC<VirtualTeamViewProps> = ({
                                 alertStatus.isTriggered ? 'text-rose-700 dark:text-rose-200 group-hover:text-rose-800 dark:group-hover:text-rose-100' : 'group-hover:text-rose-600 dark:group-hover:text-rose-400'
                               }`}>
                                 {alertStatus.isTriggered && (
-                                  <ShieldAlert className="w-3.5 h-3.5 text-rose-500 shrink-0 animate-pulse" title="KPI alert: Dropped below threshold for 3 consecutive updates" />
+                                  <ShieldAlert className="w-3.5 h-3.5 text-rose-500 shrink-0" title="KPI alert: Dropped below threshold for 3 consecutive updates" />
                                 )}
                                 {advisor.advisorName}
                                 <ChevronRight className="w-3 h-3 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all text-rose-500 shrink-0" />
@@ -766,7 +779,7 @@ export const VirtualTeamView: React.FC<VirtualTeamViewProps> = ({
                           <td className="p-3.5 text-right text-slate-600 dark:text-slate-300 font-mono text-[11px]">{advisor.talkTime}</td>
                           <td className="p-3.5 text-right text-slate-500 dark:text-slate-400 font-mono text-[11px]">{advisor.meeting}</td>
                           <td className="p-3.5 text-right text-slate-500 dark:text-slate-400 font-mono text-[11px]">{advisor.actualTalkTime}</td>
-                          <td className="p-3.5 text-right font-medium text-slate-800 dark:text-slate-200 font-mono">{advisor.ceCount}</td>
+                          <td className="p-3.5 text-right font-semibold text-emerald-600 dark:text-emerald-400 font-mono">{formatVirtualQa(advisor)}</td>
                           <td className="p-3.5 text-right font-black text-slate-900 dark:text-slate-100 font-mono">৳{advisor.finalSales.toLocaleString('en-BD')}</td>
                           <td className="p-3.5 text-right">
                             <div className="flex flex-col items-end">
@@ -818,9 +831,7 @@ export const VirtualTeamView: React.FC<VirtualTeamViewProps> = ({
         ) : filteredAdvisors.length === 0 ? (
           <div className="bg-white dark:bg-[#10192e] border border-slate-200/90 dark:border-[#1e2c4a] rounded-2xl p-14 text-center shadow-xs">
             <div className="max-w-md mx-auto flex flex-col items-center justify-center">
-              <div className="w-12 h-12 rounded-2xl bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center mb-3">
-                <Search className="w-6 h-6" />
-              </div>
+              <EditorialIllustration variant="coaching" size="md" className="mb-4" />
               <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100">No Virtual Advisors Found</h4>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-sm">
                 {searchTerm 
@@ -881,7 +892,7 @@ export const VirtualTeamView: React.FC<VirtualTeamViewProps> = ({
                     >
                       <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2.5">
                         <div className="flex items-center gap-2">
-                          <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping" />
+                          <span className="w-2 h-2 rounded-full bg-rose-500" />
                           <span className="text-xs font-black uppercase text-rose-600 dark:text-rose-400 tracking-wider">Quick Edit Advisor</span>
                         </div>
                         <span className="text-[10px] font-mono text-slate-400">ID: {advisor.employeeId || 'VT-ID'}</span>
@@ -1010,7 +1021,7 @@ export const VirtualTeamView: React.FC<VirtualTeamViewProps> = ({
                               : 'bg-rose-50 dark:bg-rose-500/15 border border-rose-200 dark:border-rose-500/30 text-rose-600 dark:text-rose-400'
                           }`}>
                             {alertStatus.isTriggered ? (
-                              <ShieldAlert className="w-5 h-5 text-rose-600 dark:text-rose-400 animate-pulse" />
+                              <ShieldAlert className="w-5 h-5 text-rose-600 dark:text-rose-400" />
                             ) : (
                               advisor.advisorName.charAt(0)
                             )}
@@ -1045,8 +1056,8 @@ export const VirtualTeamView: React.FC<VirtualTeamViewProps> = ({
                             KPI {formatKpiDisplay(advisor.overallKpi)}
                           </span>
                           {alertStatus.isTriggered && (
-                            <span className="px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-900 text-rose-700 dark:text-rose-200 text-[9px] font-black font-mono border border-rose-300 dark:border-rose-700/80 animate-pulse">
-                              🚨 3x Alert
+                            <span className="px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-900/80 text-rose-700 dark:text-rose-200 text-[9px] font-black font-mono border border-rose-300 dark:border-rose-700/80">
+                              3x Alert
                             </span>
                           )}
                         </div>
@@ -1104,8 +1115,8 @@ export const VirtualTeamView: React.FC<VirtualTeamViewProps> = ({
                             <span className="font-bold">{advisor.exam || 0}%</span>
                           </div>
                           <div className="py-1 px-1.5 rounded-md bg-amber-50/70 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200/60 dark:border-amber-800/50 font-mono">
-                            <span className="text-[9px] uppercase block opacity-75">Base Pay</span>
-                            <span className="font-bold">৳{advisor.salary.toLocaleString('en-BD')}</span>
+                            <span className="text-[9px] uppercase block opacity-75">TT Pay</span>
+                            <span className="font-bold">৳{(advisor.ttAmount || 0).toLocaleString('en-BD')}</span>
                           </div>
                           <div className="py-1 px-1.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 font-mono">
                             <span className="text-[9px] uppercase block opacity-75">Pace</span>

@@ -44,6 +44,7 @@ import { AnimatedLeaderboard } from './AnimatedLeaderboard';
 import { AnimatedCounter } from './AnimatedCounter';
 import { AdvisorKpiComparison } from './AdvisorKpiComparison';
 import { TopRankAdvisorSpotlight } from './TopRankAdvisorSpotlight';
+import { EditorialIllustration } from './EditorialIllustration';
 
 interface ExecutiveOverviewProps {
   stationedAdvisors: StationedAdvisor[];
@@ -54,6 +55,57 @@ interface ExecutiveOverviewProps {
   onNavigateTab: (tab: 'stationed' | 'virtual' | 'tasks' | 'time' | 'call_records' | 'ai_report') => void;
   onSelectAdvisor: (advisor: any, type: 'stationed' | 'virtual') => void;
 }
+
+const ThemedChartTooltip: React.FC<{
+  active?: boolean;
+  payload?: any[];
+  label?: string;
+  mode: 'sales_bar' | 'sales_pie' | 'tier_pie' | 'grade_bar';
+  kpiTierPieData?: Array<{ name: string; pct: number }>;
+}> = ({ active, payload, label, mode, kpiTierPieData = [] }) => {
+  if (!active || !payload || payload.length === 0) return null;
+  const item = payload[0];
+
+  return (
+    <div className="bg-white/95 dark:bg-slate-900/95 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 shadow-xl backdrop-blur-md text-xs text-slate-900 dark:text-slate-100 space-y-1">
+      {mode === 'sales_bar' && (
+        <>
+          <div className="font-bold text-slate-900 dark:text-white">Advisor: {label}</div>
+          <div className="text-[11px] text-slate-500 dark:text-slate-400">
+            {item?.payload?.division} Division (KPI: <span className="font-mono font-semibold text-slate-800 dark:text-slate-200">{item?.payload?.kpiDisplay}</span>)
+          </div>
+          <div className="font-mono font-black text-sky-600 dark:text-sky-400">
+            ৳{Number(item?.value || 0).toLocaleString('en-BD')}
+          </div>
+        </>
+      )}
+      {mode === 'sales_pie' && (
+        <>
+          <div className="font-bold text-slate-900 dark:text-white">{item?.name}</div>
+          <div className="font-mono font-black text-sky-600 dark:text-sky-400">
+            ৳{Number(item?.value || 0).toLocaleString('en-BD')}
+          </div>
+        </>
+      )}
+      {mode === 'tier_pie' && (
+        <>
+          <div className="font-bold text-slate-900 dark:text-white">{item?.name}</div>
+          <div className="font-mono font-semibold text-slate-700 dark:text-slate-300">
+            {item?.value} Advisors ({kpiTierPieData.find((d) => d.name === item?.name)?.pct || 0}%)
+          </div>
+        </>
+      )}
+      {mode === 'grade_bar' && (
+        <>
+          <div className="font-bold text-slate-900 dark:text-white">Grade {label}</div>
+          <div className="font-mono font-semibold text-sky-600 dark:text-sky-400">
+            {item?.value} Advisors
+          </div>
+        </>
+      )}
+    </div>
+  );
+};
 
 export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
   stationedAdvisors,
@@ -87,6 +139,11 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
   const avgDailyReachCalls = totalAdvisors > 0 
     ? Math.round(totalReachCalls / totalAdvisors) 
     : 0;
+
+  const activeTasks = tasks.filter((t) => t.status !== 'completed');
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const dueTodayCount = activeTasks.filter((t) => t.dueDate <= todayStr || t.priority === 'urgent').length;
+  const taskUrgencyPct = activeTasks.length > 0 ? Math.round((dueTodayCount / activeTasks.length) * 100) : 0;
 
   // Grade Helper function
   const getAdvisorGrade = (kpiVal: any, rawGrade?: string): string => {
@@ -341,19 +398,25 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
       <div className="executive-hub-card main-card container-box bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-7 sm:p-9 shadow-xs relative overflow-visible transition-all">
         
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-          <div className="flex flex-col items-start gap-1.5">
-            <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
-              <span className="w-2 h-2 rounded-full bg-sky-500 inline-block"></span>
-              <span>Executive Overview</span>
-              <span className="text-slate-300 dark:text-slate-600">·</span>
-              <span className="font-normal">Team Kaizen Operations</span>
+          <div className="flex items-center gap-5 min-w-0">
+            <EditorialIllustration
+              variant="executive"
+              size="sm"
+              className="hidden sm:block shrink-0"
+            />
+            <div className="flex flex-col items-start gap-1.5 min-w-0">
+              <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                <span>Executive Overview</span>
+                <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
+                <span className="font-normal">Team Kaizen Operations</span>
+              </div>
+              <h1 className="card-title text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight leading-tight mt-0.5">
+                Executive Performance Hub
+              </h1>
+              <p className="subtext text-xs sm:text-sm text-slate-600 dark:text-slate-300 max-w-3xl leading-relaxed mt-0.5 font-normal">
+                Real-time sales velocity, KPI benchmarks, and team operations across Stationed and Virtual divisions.
+              </p>
             </div>
-            <h1 className="card-title text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight leading-tight mt-0.5">
-              Executive Performance Hub
-            </h1>
-            <p className="subtext text-xs sm:text-sm text-slate-600 dark:text-slate-300 max-w-3xl leading-relaxed mt-0.5 font-normal">
-              Real-time sales velocity, KPI benchmarks, and team operations across Stationed and Virtual divisions.
-            </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 w-full lg:w-auto shrink-0 justify-between lg:justify-end self-start lg:self-center">
@@ -453,14 +516,13 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
           {/* Card 2: Overall Team KPI - Reserved Alert Badge for Critical Target Gap */}
           <div className="kpi-card metric-box bg-slate-50/50 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 rounded-xl p-6 sm:p-7 transition-all flex flex-col justify-between min-w-0 shadow-2xs h-full">
             <div>
-              {/* Row 1: Header Label + Actionable Alert Badge */}
+              {/* Row 1: Header Label + Clean Actionable Status */}
               <div className="flex items-start justify-between gap-2 mb-3">
                 <span className="text-xs font-semibold tracking-wide text-slate-500 dark:text-slate-400 min-w-0 uppercase">
                   Overall Team KPI
                 </span>
-                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/80 border border-amber-200 dark:border-amber-700/80 text-amber-700 dark:text-amber-300 text-[11px] font-bold shrink-0">
-                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
-                  <span>Below Target</span>
+                <span className={`text-[11px] font-bold shrink-0 ${overallTeamKpi >= 98 ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`}>
+                  {overallTeamKpi >= 98 ? 'On Target' : 'Below Target'}
                 </span>
               </div>
 
@@ -570,13 +632,24 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
                 </span>
                 
                 {/* Donut Indicator */}
-                <div className="flex items-center gap-1.5 shrink-0" title="3 of 4 tasks due today (75% urgency)">
+                <div className="flex items-center gap-1.5 shrink-0" title={`${dueTodayCount} of ${activeTasks.length} tasks due today (${taskUrgencyPct}% urgency)`}>
                   <div className="relative w-6 h-6 flex items-center justify-center">
                     <svg className="w-6 h-6 -rotate-90" viewBox="0 0 36 36">
                       <circle cx="18" cy="18" r="14" fill="none" stroke="currentColor" className="text-slate-200 dark:text-slate-700" strokeWidth="3.5" />
-                      <circle cx="18" cy="18" r="14" fill="none" stroke="currentColor" className="text-sky-600 dark:text-sky-400" strokeWidth="3.5" strokeDasharray="88" strokeDashoffset="22" strokeLinecap="round" />
+                      <circle
+                        cx="18"
+                        cy="18"
+                        r="14"
+                        fill="none"
+                        stroke="currentColor"
+                        className="text-sky-600 dark:text-sky-400"
+                        strokeWidth="3.5"
+                        strokeDasharray="88"
+                        strokeDashoffset={88 - (88 * taskUrgencyPct) / 100}
+                        strokeLinecap="round"
+                      />
                     </svg>
-                    <span className="absolute text-[8px] font-mono font-bold text-slate-700 dark:text-slate-300">75%</span>
+                    <span className="absolute text-[8px] font-mono font-bold text-slate-700 dark:text-slate-300">{taskUrgencyPct}%</span>
                   </div>
                 </div>
               </div>
@@ -584,20 +657,19 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
               {/* Row 2: Main Metric Number + Subtext */}
               <div className="my-2">
                 <div className="text-3xl font-black text-slate-900 dark:text-white font-mono tracking-tight truncate flex items-baseline gap-2">
-                  <AnimatedCounter value={tasks.filter(t => t.status !== 'completed').length || 4} />
+                  <AnimatedCounter value={activeTasks.length} />
                   <span className="text-sm font-semibold text-slate-400 dark:text-slate-500 font-mono">tasks</span>
                 </div>
                 <div className="text-xs text-slate-500 dark:text-slate-400 font-medium mt-1">
-                  4 operational tasks, 3 due today
+                  {activeTasks.length} operational {activeTasks.length === 1 ? 'task' : 'tasks'}, {dueTodayCount} due today
                 </div>
               </div>
             </div>
 
             {/* Row 3: Footer with Actionable Due Today Alert */}
             <div className="pt-4 mt-3 border-t border-slate-200/60 dark:border-slate-700/60 flex items-center justify-between gap-2 text-xs">
-              <span className="inline-flex items-center gap-1.5 text-rose-600 dark:text-rose-400 font-bold text-[11px]">
-                <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse" />
-                <span>3 Due Today</span>
+              <span className={`font-bold text-[11px] ${dueTodayCount > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
+                {dueTodayCount > 0 ? `${dueTodayCount} Due Today` : 'All caught up'}
               </span>
               <span className="text-slate-500 dark:text-slate-400 group-hover:text-sky-600 dark:group-hover:text-sky-300 font-semibold flex items-center gap-0.5">
                 <span>View Queue</span>
@@ -648,7 +720,7 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
                   <div className="group relative inline-flex items-center cursor-help shrink-0">
                     <Info className="w-3.5 h-3.5 text-slate-400 hover:text-sky-600 transition-colors" />
                     <div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 hidden group-hover:block w-60 p-2.5 bg-slate-900 text-white border border-slate-700 rounded-xl text-[11px] shadow-xl z-20 pointer-events-none leading-tight">
-                      <strong>Stationed Methodology:</strong> Tracks Avg Reach, Talktime, CE Count, Exam Marks, Briefings, Sales & KPI Grade.
+                      <strong>Stationed Methodology:</strong> Tracks Avg Reach, Talktime, QA Score, Exam Marks, Briefings, Sales & KPI Grade.
                     </div>
                   </div>
                 </div>
@@ -745,11 +817,11 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
                 Advisor Revenue Contribution
               </h3>
               <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                · Oct 1–24 MTD Actuals
+                · November MTD Actuals
               </span>
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-              Sales revenue generated per advisor as logged in the Kaizen Master Sheet across Stationed & Virtual divisions.
+              Sales revenue generated per advisor as logged in the Kaizen Master Sheet across Stationed &amp; Virtual divisions.
             </p>
           </div>
 
@@ -801,8 +873,10 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
               <span className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white font-mono tracking-tight">
                 ৳{salesSectionMetrics.total.toLocaleString('en-BD')}
               </span>
-              <span className="text-xs text-slate-500 dark:text-slate-400 font-normal">
-                {salesDivisionFilter === 'all' ? 'Stationed (৳403k) + Virtual (৳845k)' : `${salesDivisionFilter === 'stationed' ? 'Stationed' : 'Virtual'} Hub total`}
+              <span className="text-xs text-slate-500 dark:text-slate-400 font-normal font-mono">
+                {salesDivisionFilter === 'all'
+                  ? `Stationed (৳${Math.round(stationedSales / 1000)}k) + Virtual (৳${Math.round(virtualSales / 1000)}k)`
+                  : `${salesDivisionFilter === 'stationed' ? 'Stationed' : 'Virtual'} Hub total`}
               </span>
             </div>
           </div>
@@ -884,19 +958,8 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
                 width={50}
               />
               <Tooltip
-                contentStyle={{
-                  backgroundColor: '#ffffff',
-                  borderColor: '#e2e8f0',
-                  borderRadius: '12px',
-                  fontSize: '12px',
-                  boxShadow: '0 10px 25px rgba(15, 23, 42, 0.12)',
-                  color: '#0f172a'
-                }}
-                formatter={(value: any, _name: any, props: any) => [
-                  `৳${Number(value).toLocaleString('en-BD')}`,
-                  `${props.payload.division} Division (KPI: ${props.payload.kpiDisplay})`
-                ]}
-                labelFormatter={(label) => `Advisor: ${label}`}
+                cursor={{ fill: 'rgba(148, 163, 184, 0.12)' }}
+                content={<ThemedChartTooltip mode="sales_bar" />}
               />
               <Bar dataKey="sales" radius={[4, 4, 0, 0]} className="cursor-pointer">
                 {advisorSalesRanked.map((entry, index) => (
@@ -983,24 +1046,13 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
                     outerRadius={72}
                     paddingAngle={4}
                     dataKey="value"
-                    stroke="#ffffff"
-                    strokeWidth={2}
+                    stroke="none"
                   >
                     {salesPieData.map((entry, index) => (
                       <Cell key={`sales-pie-cell-${index}`} fill={entry.color} />
                     ))}
                   </Pie>
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: '#ffffff',
-                      borderColor: '#e2e8f0',
-                      borderRadius: '12px',
-                      fontSize: '12px',
-                      boxShadow: '0 10px 25px rgba(15, 23, 42, 0.1)',
-                      color: '#0f172a'
-                    }}
-                    formatter={(value: any) => [`৳${Number(value).toLocaleString('en-BD')}`, 'Sales Revenue']}
-                  />
+                  <Tooltip content={<ThemedChartTooltip mode="sales_pie" />} />
                 </PieChart>
               </ResponsiveContainer>
 
@@ -1166,24 +1218,13 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
                         outerRadius={72}
                         paddingAngle={kpiTierPieData.filter(d => d.count > 0).length > 1 ? 4 : 0}
                         dataKey="count"
-                        stroke="#ffffff"
-                        strokeWidth={2}
+                        stroke="none"
                       >
                         {kpiTierPieData.filter(d => d.count > 0).map((entry, index) => (
                           <Cell key={`kpi-tier-pie-cell-${index}`} fill={entry.color} />
                         ))}
                       </Pie>
-                      <Tooltip
-                        contentStyle={{
-                          backgroundColor: '#ffffff',
-                          borderColor: '#e2e8f0',
-                          borderRadius: '12px',
-                          fontSize: '12px',
-                          boxShadow: '0 10px 25px rgba(15, 23, 42, 0.1)',
-                          color: '#0f172a'
-                        }}
-                        formatter={(value: any, name: any) => [`${value} Advisors (${kpiTierPieData.find(d => d.name === name)?.pct || 0}%)`, name]}
-                      />
+                      <Tooltip content={<ThemedChartTooltip mode="tier_pie" kpiTierPieData={kpiTierPieData} />} />
                     </PieChart>
                   </ResponsiveContainer>
 
@@ -1241,8 +1282,8 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
                       <XAxis dataKey="grade" stroke="#64748b" tick={{ fill: '#64748b', fontSize: 10, fontWeight: 700 }} />
                       <YAxis stroke="#64748b" tick={{ fill: '#64748b', fontSize: 10 }} allowDecimals={false} />
                       <Tooltip
-                        contentStyle={{ backgroundColor: '#ffffff', borderColor: '#e2e8f0', borderRadius: '12px', fontSize: '12px', boxShadow: '0 10px 25px rgba(15, 23, 42, 0.1)', color: '#0f172a' }}
-                        formatter={(val: any) => [`${val} Advisors`, 'Count']}
+                        cursor={{ fill: 'rgba(148, 163, 184, 0.12)' }}
+                        content={<ThemedChartTooltip mode="grade_bar" />}
                       />
                       <Bar dataKey="count" radius={[6, 6, 0, 0]}>
                         {gradeChartData.map((entry, index) => {

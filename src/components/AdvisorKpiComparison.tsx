@@ -50,7 +50,7 @@ export interface UnifiedAdvisorItem {
   grade: string;
   sales: number;
   reach: number;
-  ceCount: number;
+  qaScore: number;
   examMark: number;
   briefingOrMeeting: number | string;
   incentive: number;
@@ -87,6 +87,7 @@ export const AdvisorKpiComparison: React.FC<AdvisorKpiComparisonProps> = ({
     const list: UnifiedAdvisorItem[] = [];
 
     stationedAdvisors.forEach(a => {
+      const parsedQa = cleanNum(a.qaScore);
       list.push({
         id: a.id || `st-${a.advisorName}`,
         name: a.advisorName,
@@ -99,7 +100,7 @@ export const AdvisorKpiComparison: React.FC<AdvisorKpiComparisonProps> = ({
         grade: getAdvisorGrade(a.totalKpiScore, a.kpiGrade),
         sales: a.finalSalesData || 0,
         reach: a.avgReach || 0,
-        ceCount: a.ceCount || 0,
+        qaScore: parsedQa > 0 ? Math.min(100, parsedQa) : (a.ceCount > 1 ? Math.min(100, a.ceCount) : 0),
         examMark: cleanNum(a.avgExamMark),
         briefingOrMeeting: a.avgBriefingMark || 0,
         incentive: a.totalIncentive || 0,
@@ -108,6 +109,7 @@ export const AdvisorKpiComparison: React.FC<AdvisorKpiComparisonProps> = ({
     });
 
     virtualAdvisors.forEach(a => {
+      const parsedQa = cleanNum(a.qaScore);
       list.push({
         id: a.id || `vt-${a.advisorName}`,
         name: a.advisorName,
@@ -120,7 +122,7 @@ export const AdvisorKpiComparison: React.FC<AdvisorKpiComparisonProps> = ({
         grade: getAdvisorGrade(a.overallKpi, typeof a.overallKpi === 'string' ? a.overallKpi : undefined),
         sales: a.finalSales || 0,
         reach: a.reachCall || 0,
-        ceCount: a.ceCount || 0,
+        qaScore: parsedQa > 0 ? Math.min(100, parsedQa) : (a.ceCount > 1 ? Math.min(100, a.ceCount) : 0),
         examMark: cleanNum(a.exam),
         briefingOrMeeting: a.meeting || '0',
         incentive: a.finalIncentive || 0,
@@ -167,7 +169,7 @@ export const AdvisorKpiComparison: React.FC<AdvisorKpiComparisonProps> = ({
 
   // Chart Metric Mode: 'normalized' (0-100 benchmark) | 'absolute' (direct multi-metric) | 'focus'
   const [chartMode, setChartMode] = useState<'normalized' | 'absolute'>('normalized');
-  const [focusMetric, setFocusMetric] = useState<'all' | 'kpi' | 'sales' | 'reach' | 'exam' | 'ce'>('all');
+  const [focusMetric, setFocusMetric] = useState<'all' | 'kpi' | 'sales' | 'reach' | 'exam' | 'quality'>('all');
 
   // Search & Filter Dropdown State for Selector 1 & Selector 2
   const [openSelector, setOpenSelector] = useState<'none' | 'adv1' | 'adv2'>('none');
@@ -281,8 +283,8 @@ export const AdvisorKpiComparison: React.FC<AdvisorKpiComparisonProps> = ({
       const examPct1 = Math.min(100, advisor1.examMark);
       const examPct2 = Math.min(100, advisor2.examMark);
 
-      const cePct1 = Math.min(100, advisor1.ceCount > 0 ? 100 : (advisor1.kpiScore >= 70 ? 85 : 50));
-      const cePct2 = Math.min(100, advisor2.ceCount > 0 ? 100 : (advisor2.kpiScore >= 70 ? 85 : 50));
+      const qaPct1 = Math.min(100, advisor1.qaScore > 0 ? advisor1.qaScore : (advisor1.kpiScore >= 70 ? 85 : 50));
+      const qaPct2 = Math.min(100, advisor2.qaScore > 0 ? advisor2.qaScore : (advisor2.kpiScore >= 70 ? 85 : 50));
 
       const rawMetrics = [
         {
@@ -335,15 +337,15 @@ export const AdvisorKpiComparison: React.FC<AdvisorKpiComparisonProps> = ({
         },
         {
           key: 'quality',
-          metric: 'Quality & CE',
-          metricFull: 'Quality Compliance Rating',
-          [name1]: cePct1,
-          [name2]: cePct2,
-          val1: `${advisor1.ceCount} audits`,
-          val2: `${advisor2.ceCount} audits`,
-          unit: 'Score',
+          metric: 'QA Score',
+          metricFull: 'Quality Assurance Score (%)',
+          [name1]: qaPct1,
+          [name2]: qaPct2,
+          val1: advisor1.qaScore > 0 ? `${advisor1.qaScore}%` : 'N/A',
+          val2: advisor2.qaScore > 0 ? `${advisor2.qaScore}%` : 'N/A',
+          unit: '%',
           higherIsBetter: true,
-          delta: cePct1 - cePct2,
+          delta: qaPct1 - qaPct2,
         },
       ];
 
@@ -401,6 +403,18 @@ export const AdvisorKpiComparison: React.FC<AdvisorKpiComparisonProps> = ({
           unit: 'Marks',
           higherIsBetter: true,
           delta: advisor1.examMark - advisor2.examMark,
+        },
+        {
+          key: 'quality',
+          metric: 'QA Score',
+          metricFull: 'Quality Assurance Score (%)',
+          [name1]: advisor1.qaScore,
+          [name2]: advisor2.qaScore,
+          val1: `${advisor1.qaScore}%`,
+          val2: `${advisor2.qaScore}%`,
+          unit: '%',
+          higherIsBetter: true,
+          delta: advisor1.qaScore - advisor2.qaScore,
         },
       ];
 
@@ -554,9 +568,9 @@ export const AdvisorKpiComparison: React.FC<AdvisorKpiComparisonProps> = ({
       <div className="grid grid-cols-1 md:grid-cols-11 gap-4 items-center">
         {/* Advisor 1 Selector & Card (Left Column - 5 Cols) */}
         <div className="md:col-span-5 relative" ref={dropdownRef1}>
-          <div className="bg-white dark:bg-[#141C33] border-2 border-sky-300 dark:border-sky-600/60 rounded-xl p-4 sm:p-5 space-y-4 shadow-xs relative overflow-hidden transition-all">
-            {/* Top Accent Stripe */}
-            <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-sky-500 to-cyan-400" />
+          <div className="bg-white dark:bg-[#141C33] border border-sky-200 dark:border-sky-700/60 rounded-xl p-4 sm:p-5 space-y-4 shadow-xs relative overflow-hidden transition-all">
+            {/* Top Accent Hairline */}
+            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-sky-500 to-cyan-400" />
 
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -734,21 +748,16 @@ export const AdvisorKpiComparison: React.FC<AdvisorKpiComparisonProps> = ({
         {/* Center VS Matchup Badge (Center Column - 1 Col) */}
         <div className="md:col-span-1 flex flex-col items-center justify-center py-2 md:py-0">
           <div className="relative flex items-center justify-center">
-            <div className="w-12 h-12 rounded-2xl bg-slate-900 dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 text-amber-400 font-black text-xs flex items-center justify-center shadow-lg transform rotate-45">
+            <div className="w-11 h-11 rounded-xl bg-slate-900 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-amber-400 font-black text-xs flex items-center justify-center shadow-sm transform rotate-45">
               <span className="transform -rotate-45 font-mono tracking-tighter">VS</span>
             </div>
-            <motion.div
-              animate={{ rotate: 360 }}
-              transition={{ repeat: Infinity, duration: 20, ease: "linear" }}
-              className="absolute -inset-1 rounded-2xl border border-dashed border-sky-400/30 pointer-events-none"
-            />
           </div>
           
           <div className="mt-3 text-center">
             <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block font-mono">
               Score
             </span>
-            <span className="text-xs font-black text-slate-900 dark:text-white font-mono">
+            <span className="text-xs font-black text-slate-900 dark:text-white font-mono tabular-nums">
               {headToHead.wins1} - {headToHead.wins2}
             </span>
           </div>
@@ -756,9 +765,9 @@ export const AdvisorKpiComparison: React.FC<AdvisorKpiComparisonProps> = ({
 
         {/* Advisor 2 Selector & Card (Right Column - 5 Cols) */}
         <div className="md:col-span-5 relative" ref={dropdownRef2}>
-          <div className="bg-white dark:bg-[#141C33] border-2 border-emerald-300 dark:border-emerald-600/60 rounded-xl p-4 sm:p-5 space-y-4 shadow-xs relative overflow-hidden transition-all">
-            {/* Top Accent Stripe */}
-            <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-emerald-500 to-teal-400" />
+          <div className="bg-white dark:bg-[#141C33] border border-emerald-200 dark:border-emerald-700/60 rounded-xl p-4 sm:p-5 space-y-4 shadow-xs relative overflow-hidden transition-all">
+            {/* Top Accent Hairline */}
+            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-emerald-500 to-teal-400" />
 
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -1101,7 +1110,7 @@ export const AdvisorKpiComparison: React.FC<AdvisorKpiComparisonProps> = ({
 
       {/* Head-to-Head Detailed KPI Scorecard Matrix */}
       <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs">
-        <table className="w-full text-xs text-left">
+        <table className="w-full text-xs text-left tabular-nums">
           <thead className="bg-slate-100/90 dark:bg-slate-800/90 text-[10px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700">
             <tr>
               <th className="py-3 px-4">Performance Metric</th>
@@ -1253,6 +1262,42 @@ export const AdvisorKpiComparison: React.FC<AdvisorKpiComparisonProps> = ({
                 ) : advisor2.examMark > advisor1.examMark ? (
                   <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-500/15 px-2 py-0.5 rounded-md border border-emerald-200 dark:border-emerald-500/30">
                     <Crown className="w-3 h-3 text-amber-400" /> {advisor2.name.split(' ')[0]} (+{(advisor2.examMark - advisor1.examMark).toFixed(0)}%)
+                  </span>
+                ) : (
+                  <span className="text-slate-400 text-[11px]">Tied</span>
+                )}
+              </td>
+            </tr>
+
+            {/* 4b. QA Score */}
+            <tr className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+              <td className="py-3 px-4 flex items-center gap-2 font-bold text-slate-900 dark:text-white">
+                <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                <span>QA Score</span>
+              </td>
+              <td className="py-3 px-4 font-mono font-bold text-slate-900 dark:text-white">
+                {advisor1.qaScore > 0 ? `${advisor1.qaScore}%` : '—'}
+              </td>
+              <td className="py-3 px-4 font-mono font-bold text-slate-900 dark:text-white">
+                {advisor2.qaScore > 0 ? `${advisor2.qaScore}%` : '—'}
+              </td>
+              <td className="py-3 px-4 text-center font-mono font-bold">
+                {advisor1.qaScore !== advisor2.qaScore ? (
+                  <span className={advisor1.qaScore > advisor2.qaScore ? 'text-sky-700 dark:text-sky-400' : 'text-emerald-700 dark:text-emerald-400'}>
+                    {advisor1.qaScore > advisor2.qaScore ? '+' : ''}{(advisor1.qaScore - advisor2.qaScore).toFixed(0)}%
+                  </span>
+                ) : (
+                  <span className="text-slate-400">0%</span>
+                )}
+              </td>
+              <td className="py-3 px-4 text-right">
+                {advisor1.qaScore > advisor2.qaScore ? (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-sky-800 dark:text-sky-300 bg-sky-50 dark:bg-sky-500/15 px-2 py-0.5 rounded-md border border-sky-200 dark:border-sky-500/30">
+                    <Crown className="w-3 h-3 text-amber-400" /> {advisor1.name.split(' ')[0]} (+{(advisor1.qaScore - advisor2.qaScore).toFixed(0)}%)
+                  </span>
+                ) : advisor2.qaScore > advisor1.qaScore ? (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-500/15 px-2 py-0.5 rounded-md border border-emerald-200 dark:border-emerald-500/30">
+                    <Crown className="w-3 h-3 text-amber-400" /> {advisor2.name.split(' ')[0]} (+{(advisor2.qaScore - advisor1.qaScore).toFixed(0)}%)
                   </span>
                 ) : (
                   <span className="text-slate-400 text-[11px]">Tied</span>

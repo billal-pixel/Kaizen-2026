@@ -43,34 +43,34 @@ export const ThreeBgWidget: React.FC<ThreeBgWidgetProps> = ({
       <AnimatePresence>
         {isExpanded && (
           <motion.div
-            initial={{ opacity: 0, y: 10, scale: 0.95 }}
+            initial={{ opacity: 0, y: 10, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 8, scale: 0.95 }}
+            exit={{ opacity: 0, y: 8, scale: 0.96 }}
             transition={{ duration: 0.16 }}
-            className="mb-2 bg-[#082F49]/95 border border-sky-600/50 rounded-2xl shadow-2xl p-3 w-64 backdrop-blur-md text-white space-y-2.5"
+            className="mb-2 bg-white/95 dark:bg-slate-900/95 border border-slate-200/90 dark:border-slate-800 rounded-2xl shadow-xl p-3.5 w-64 backdrop-blur-md text-slate-900 dark:text-white space-y-3"
           >
-            <div className="flex items-center justify-between pb-2 border-b border-sky-800/60">
+            <div className="flex items-center justify-between pb-2.5 border-b border-slate-200/80 dark:border-slate-800">
               <div className="flex items-center gap-2">
-                <Box className="w-4 h-4 text-sky-400 stroke-[2.5]" />
-                <span className="text-xs font-black tracking-wide">3D Sky Canvas</span>
+                <Box className="w-4 h-4 text-sky-600 dark:text-sky-400" />
+                <span className="text-xs font-bold tracking-tight">Canvas Atmosphere</span>
               </div>
               <button
                 type="button"
                 onClick={onToggleEnabled}
-                className={`text-[10px] font-black uppercase px-2 py-0.5 rounded border transition-colors ${
+                className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-md border transition-colors cursor-pointer ${
                   enabled
-                    ? 'bg-sky-950 border-sky-400/60 text-sky-200 hover:bg-sky-900'
-                    : 'bg-rose-950 border-rose-500/50 text-rose-300 hover:bg-rose-900'
+                    ? 'bg-sky-50 border-sky-200 text-sky-700 hover:bg-sky-100 dark:bg-sky-950/60 dark:border-sky-800 dark:text-sky-300'
+                    : 'bg-slate-100 border-slate-200 text-slate-500 hover:bg-slate-200 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-400'
                 }`}
               >
-                {enabled ? 'ON' : 'OFF'}
+                {enabled ? 'On' : 'Off'}
               </button>
             </div>
 
             {/* Quick Presets */}
-            <div className="space-y-1">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-sky-200">
-                Switch 3D Scene:
+            <div className="space-y-1.5">
+              <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block">
+                Scene Style
               </span>
               <div className="grid grid-cols-2 gap-1.5">
                 {(['cyber_grid', 'neural_constellation', 'floating_prisms', 'starfield_warp'] as ThreeBgStyle[]).map((s) => {
@@ -84,14 +84,14 @@ export const ThreeBgWidget: React.FC<ThreeBgWidgetProps> = ({
                         if (!enabled) onToggleEnabled();
                         onSelectStyle(s);
                       }}
-                      className={`px-2 py-1.5 rounded-lg text-[11px] font-bold border flex items-center gap-1.5 transition-all text-left truncate cursor-pointer ${
+                      className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border flex items-center gap-1.5 transition-all text-left truncate cursor-pointer ${
                         active
-                          ? 'bg-sky-600 border-sky-300 text-white shadow-xs'
-                          : 'bg-[#0c3d61] hover:bg-[#124d7a] border-sky-700/60 text-sky-100 hover:text-white'
+                          ? 'bg-sky-600 border-sky-600 text-white shadow-2xs'
+                          : 'bg-slate-50 hover:bg-slate-100 border-slate-200/80 text-slate-700 dark:bg-slate-800/70 dark:hover:bg-slate-800 dark:border-slate-700 dark:text-slate-200'
                       }`}
                     >
-                      <Icon className={`w-3.5 h-3.5 shrink-0 ${active ? 'text-white' : 'text-sky-300'}`} />
-                      <span className="truncate">{styleNames[s].label}</span>
+                      <Icon className={`w-3.5 h-3.5 shrink-0 ${active ? 'text-white' : 'text-sky-600 dark:text-sky-400'}`} />
+                      <span className="truncate">{styleNames[s].label.replace('Sky ', '')}</span>
                     </button>
                   );
                 })}
@@ -105,36 +105,31 @@ export const ThreeBgWidget: React.FC<ThreeBgWidgetProps> = ({
                 setIsExpanded(false);
                 onOpenModal();
               }}
-              className="w-full py-1.5 px-2 bg-sky-900/80 hover:bg-sky-800 border border-sky-600/60 hover:border-sky-300 rounded-xl text-[11px] font-bold text-sky-200 hover:text-white flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              className="w-full py-2 px-3 bg-slate-100 hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200/80 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
             >
               <Sliders className="w-3.5 h-3.5" />
-              <span>Full 3D Controls & Physics</span>
+              <span>Atmosphere Settings</span>
             </button>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Main Trigger Pill */}
+      {/* Compact Trigger Button */}
       <button
         type="button"
         onClick={() => setIsExpanded(!isExpanded)}
-        title="3D Background Atmosphere Switcher"
-        className={`group h-8 px-3 rounded-full border shadow-xl flex items-center gap-2 backdrop-blur-md transition-all cursor-pointer active:scale-95 ${
+        title="Canvas Atmosphere Settings"
+        className={`group h-9 px-3.5 rounded-xl border shadow-md flex items-center gap-2 backdrop-blur-md transition-all cursor-pointer active:scale-95 ${
           enabled
-            ? 'bg-[#082F49]/95 hover:bg-[#0c3d61] border-sky-400/80 text-white shadow-sky-950/40 ring-1 ring-sky-400/30'
-            : 'bg-[#082F49]/80 hover:bg-[#0c3d61] border-slate-700 text-slate-400 shadow-black/40'
+            ? 'bg-white/95 hover:bg-white border-slate-200/90 text-slate-700 dark:bg-slate-900/95 dark:hover:bg-slate-900 dark:border-slate-700 dark:text-slate-200'
+            : 'bg-white/85 hover:bg-white border-slate-200 text-slate-400 dark:bg-slate-900/85 dark:border-slate-800 dark:text-slate-500'
         }`}
       >
-        <div className="relative">
-          <CurrentIcon className={`w-4 h-4 stroke-[2.2] ${enabled ? 'text-sky-300' : 'text-slate-400'}`} />
-          {enabled && (
-            <span className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-sky-400 animate-pulse" />
-          )}
-        </div>
-        <span className="text-xs font-black tracking-wide">
-          {enabled ? styleNames[style].label : '3D Off'}
+        <CurrentIcon className={`w-3.5 h-3.5 ${enabled ? 'text-sky-600 dark:text-sky-400' : 'text-slate-400'}`} />
+        <span className="text-xs font-semibold whitespace-nowrap">
+          {enabled ? styleNames[style].label.replace('Sky ', '') : '3D Off'}
         </span>
-        <ChevronUp className={`w-3.5 h-3.5 text-sky-300 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
+        <ChevronUp className={`w-3.5 h-3.5 text-slate-400 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
       </button>
     </div>
   );

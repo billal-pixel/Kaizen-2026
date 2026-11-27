@@ -375,14 +375,14 @@ export const AdvisorKpiSparkline: React.FC<AdvisorKpiSparklineProps> = ({
     ? '#f43f5e'
     : strokeColor;
 
-  // Background tint styling for the sparkline container
-  let containerThemeClass = 'border border-slate-800/80 bg-slate-950/70 dark:bg-slate-950/85';
+  // Background tint styling for the sparkline container (Light & Dark Parity)
+  let containerThemeClass = 'border border-slate-200/90 bg-slate-50/90 dark:border-slate-800/80 dark:bg-slate-950/85';
   if (kpiAlert.isTriggered) {
-    containerThemeClass = 'border-2 border-rose-600/80 bg-gradient-to-b from-rose-950/35 via-slate-950/90 to-slate-950/95 shadow-md shadow-rose-950/30';
+    containerThemeClass = 'border-2 border-rose-400/90 bg-gradient-to-b from-rose-50 via-white to-rose-50/70 dark:border-rose-600/80 dark:from-rose-950/35 dark:via-slate-950/90 dark:to-slate-950/95 shadow-sm dark:shadow-md dark:shadow-rose-950/30';
   } else if (isOutperformingMA) {
-    containerThemeClass = 'border border-emerald-500/45 bg-gradient-to-b from-emerald-950/30 via-slate-950/85 to-slate-950/90 shadow-xs shadow-emerald-950/20 hover:border-emerald-400/60';
+    containerThemeClass = 'border border-emerald-300/80 bg-gradient-to-b from-emerald-50/80 via-white to-emerald-50/40 dark:border-emerald-500/45 dark:from-emerald-950/30 dark:via-slate-950/85 dark:to-slate-950/90 shadow-xs hover:border-emerald-400 dark:hover:border-emerald-400/60';
   } else if (isUnderperformingMA) {
-    containerThemeClass = 'border border-rose-800/50 bg-gradient-to-b from-rose-950/25 via-slate-950/85 to-slate-950/90 shadow-xs shadow-rose-950/20 hover:border-rose-700/60';
+    containerThemeClass = 'border border-rose-300/80 bg-gradient-to-b from-rose-50/70 via-white to-rose-50/35 dark:border-rose-800/50 dark:from-rose-950/25 dark:via-slate-950/85 dark:to-slate-950/90 shadow-xs hover:border-rose-400 dark:hover:border-rose-700/60';
   }
 
   // SVG Dimension & Coordinate Mapping
@@ -468,27 +468,27 @@ export const AdvisorKpiSparkline: React.FC<AdvisorKpiSparklineProps> = ({
       <div className="flex items-center justify-between gap-1.5">
         <div className="flex items-center gap-1.5 min-w-0">
           {kpiAlert.isTriggered ? (
-            <ShieldAlert className="w-3 h-3 text-rose-400 animate-pulse shrink-0" />
+            <ShieldAlert className="w-3 h-3 text-rose-600 dark:text-rose-400 shrink-0" />
           ) : isOutperformingMA ? (
-            <TrendingUp className="w-3 h-3 text-emerald-400 shrink-0" />
+            <TrendingUp className="w-3 h-3 text-emerald-600 dark:text-emerald-400 shrink-0" />
           ) : isUnderperformingMA ? (
-            <TrendingDown className="w-3 h-3 text-rose-400 shrink-0" />
+            <TrendingDown className="w-3 h-3 text-rose-600 dark:text-rose-400 shrink-0" />
           ) : (
-            <Activity className="w-3 h-3 text-slate-400 group-hover/sparkline:text-cyan-400 transition-colors shrink-0" />
+            <Activity className="w-3 h-3 text-slate-500 dark:text-slate-400 group-hover/sparkline:text-sky-600 dark:group-hover/sparkline:text-cyan-400 transition-colors shrink-0" />
           )}
           <span className={`text-[10px] font-extrabold uppercase tracking-wider truncate ${
             kpiAlert.isTriggered 
-              ? 'text-rose-400' 
+              ? 'text-rose-700 dark:text-rose-400' 
               : isOutperformingMA 
-              ? 'text-emerald-400' 
+              ? 'text-emerald-700 dark:text-emerald-400' 
               : isUnderperformingMA 
-              ? 'text-rose-400' 
-              : 'text-slate-400'
+              ? 'text-rose-700 dark:text-rose-400' 
+              : 'text-slate-600 dark:text-slate-400'
           }`}>
             {timeframe === 'weekly' ? '30D Weekly' : '6M Monthly'}
           </span>
           {kpiAlert.isTriggered && (
-            <span className="px-1 py-0.2 rounded bg-rose-900/90 text-rose-200 text-[8px] font-mono font-black border border-rose-700/60 shrink-0">
+            <span className="px-1 py-0.2 rounded bg-rose-100 text-rose-800 border border-rose-300 dark:bg-rose-900/90 dark:text-rose-200 dark:border-rose-700/60 text-[8px] font-mono font-black shrink-0">
               3x Alert
             </span>
           )}
@@ -498,7 +498,7 @@ export const AdvisorKpiSparkline: React.FC<AdvisorKpiSparklineProps> = ({
           {/* Interactive Weekly / Monthly Segmented Micro-Toggle */}
           {allowToggle && (
             <div
-              className="inline-flex items-center p-0.5 rounded-lg bg-slate-900/90 border border-slate-800 shadow-inner text-[9px] font-bold"
+              className="inline-flex items-center p-0.5 rounded-lg bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 shadow-xs text-[9px] font-bold"
               onClick={(e) => e.stopPropagation()}
             >
               <button
@@ -507,8 +507,8 @@ export const AdvisorKpiSparkline: React.FC<AdvisorKpiSparklineProps> = ({
                 title="Weekly Trend (Last 30 Days: 4 Weeks)"
                 className={`px-1.5 py-0.5 rounded transition-all cursor-pointer ${
                   timeframe === 'weekly'
-                    ? 'bg-sky-500/20 text-sky-300 font-black border border-sky-500/40 shadow-xs'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-sky-50 text-sky-700 border border-sky-200 dark:bg-sky-500/20 dark:text-sky-300 dark:border-sky-500/40 font-black shadow-xs'
+                    : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
                 }`}
               >
                 W
@@ -519,8 +519,8 @@ export const AdvisorKpiSparkline: React.FC<AdvisorKpiSparklineProps> = ({
                 title="Monthly Trend (Last 6 Months)"
                 className={`px-1.5 py-0.5 rounded transition-all cursor-pointer ${
                   timeframe === 'monthly'
-                    ? 'bg-cyan-500/20 text-cyan-300 font-black border border-cyan-500/40 shadow-xs'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-cyan-50 text-cyan-700 border border-cyan-200 dark:bg-cyan-500/20 dark:text-cyan-300 dark:border-cyan-500/40 font-black shadow-xs'
+                    : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
                 }`}
               >
                 M
@@ -532,29 +532,29 @@ export const AdvisorKpiSparkline: React.FC<AdvisorKpiSparklineProps> = ({
           <div
             className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[9.5px] font-mono font-black shrink-0 transition-colors ${
               kpiAlert.isTriggered
-                ? 'bg-rose-950 text-rose-300 border border-rose-700/80'
+                ? 'bg-rose-100 text-rose-800 border border-rose-300 dark:bg-rose-950 dark:text-rose-300 dark:border-rose-700/80'
                 : isOutperformingMA
-                ? 'bg-emerald-950/90 text-emerald-300 border border-emerald-700/70 shadow-xs'
+                ? 'bg-emerald-100/80 text-emerald-800 border border-emerald-300 dark:bg-emerald-950/90 dark:text-emerald-300 dark:border-emerald-700/70 shadow-xs'
                 : isUnderperformingMA
-                ? 'bg-rose-950/90 text-rose-300 border border-rose-800/70 shadow-xs'
+                ? 'bg-rose-100/80 text-rose-800 border border-rose-300 dark:bg-rose-950/90 dark:text-rose-300 dark:border-rose-800/70 shadow-xs'
                 : isPositive
-                ? 'bg-emerald-950/80 text-emerald-300 border border-emerald-800/60'
+                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/80 dark:text-emerald-300 dark:border-emerald-800/60'
                 : isNegative
-                ? 'bg-rose-950/80 text-rose-300 border border-rose-800/60'
-                : 'bg-slate-900 text-slate-300 border border-slate-800'
+                ? 'bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/80 dark:text-rose-300 dark:border-rose-800/60'
+                : 'bg-slate-100 text-slate-700 border border-slate-200 dark:bg-slate-900 dark:text-slate-300 dark:border-slate-800'
             }`}
             title={`30-Day Moving Avg: ${movingAvg30d}% (${maDiff >= 0 ? '+' : ''}${maDiff}% vs 30D MA)`}
           >
             {isOutperformingMA ? (
-              <TrendingUp className="w-2.5 h-2.5 text-emerald-400 shrink-0" />
+              <TrendingUp className="w-2.5 h-2.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
             ) : isUnderperformingMA ? (
-              <TrendingDown className="w-2.5 h-2.5 text-rose-400 shrink-0" />
+              <TrendingDown className="w-2.5 h-2.5 text-rose-600 dark:text-rose-400 shrink-0" />
             ) : isPositive ? (
-              <TrendingUp className="w-2.5 h-2.5 text-emerald-400 shrink-0" />
+              <TrendingUp className="w-2.5 h-2.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
             ) : isNegative ? (
-              <TrendingDown className="w-2.5 h-2.5 text-rose-400 shrink-0" />
+              <TrendingDown className="w-2.5 h-2.5 text-rose-600 dark:text-rose-400 shrink-0" />
             ) : (
-              <Minus className="w-2.5 h-2.5 text-slate-400 shrink-0" />
+              <Minus className="w-2.5 h-2.5 text-slate-500 dark:text-slate-400 shrink-0" />
             )}
             <span>
               {maDiff >= 0 ? `+${maDiff}` : `${maDiff}`}% MA
@@ -686,12 +686,12 @@ export const AdvisorKpiSparkline: React.FC<AdvisorKpiSparklineProps> = ({
                   cy={coord.y}
                   r={isHovered ? 3.8 : isLast ? 2.5 : 1.75}
                   fill={isHovered ? '#ffffff' : strokeColor}
-                  stroke="#090d16"
+                  stroke="#ffffff"
                   strokeWidth={isHovered ? 1.5 : 1}
-                  className="transition-all duration-150"
+                  className="dark:stroke-[#090d16] transition-all duration-150"
                 />
 
-                {/* Animated Pulsing Ring on latest current dot */}
+                {/* Static accent ring on latest current dot */}
                 {isLast && !isHovered && (
                   <circle
                     cx={coord.x}
@@ -700,8 +700,7 @@ export const AdvisorKpiSparkline: React.FC<AdvisorKpiSparklineProps> = ({
                     fill="none"
                     stroke={strokeColor}
                     strokeWidth={0.75}
-                    className="animate-ping origin-center opacity-75"
-                    style={{ animationDuration: '2.5s' }}
+                    className="opacity-45"
                   />
                 )}
               </g>
@@ -717,13 +716,13 @@ export const AdvisorKpiSparkline: React.FC<AdvisorKpiSparklineProps> = ({
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, scale: 0.92, transition: { duration: 0.08 } }}
               transition={{ duration: 0.14, ease: 'easeOut' }}
-              className="absolute -top-14 z-30 px-2.5 py-1.5 rounded-lg bg-slate-900/95 border border-slate-700/90 shadow-2xl backdrop-blur-md pointer-events-none text-[10px] font-sans text-slate-100 flex flex-col gap-1 min-w-[145px]"
+              className="absolute -top-14 z-30 px-2.5 py-1.5 rounded-lg bg-white/95 dark:bg-slate-900/95 border border-slate-200 dark:border-slate-700/90 shadow-2xl backdrop-blur-md pointer-events-none text-[10px] font-sans text-slate-900 dark:text-slate-100 flex flex-col gap-1 min-w-[145px]"
               style={getTooltipPositionStyle(hoveredIndex)}
             >
               {/* Top Line: Date Indicator */}
-              <div className="flex items-center justify-between gap-1 text-[9px] text-slate-300 whitespace-nowrap font-medium">
+              <div className="flex items-center justify-between gap-1 text-[9px] text-slate-600 dark:text-slate-300 whitespace-nowrap font-medium">
                 <span className="flex items-center gap-1">
-                  <Calendar className="w-2.5 h-2.5 text-cyan-400 shrink-0" />
+                  <Calendar className="w-2.5 h-2.5 text-sky-600 dark:text-cyan-400 shrink-0" />
                   <span className="truncate max-w-[120px]">{hoveredPoint.specificDate}</span>
                 </span>
                 <span className="font-mono text-[8px] text-slate-400">{hoveredPoint.shortLabel}</span>
@@ -731,32 +730,32 @@ export const AdvisorKpiSparkline: React.FC<AdvisorKpiSparklineProps> = ({
 
               {/* Score & Alert indicator */}
               <div className="flex items-center justify-between gap-2 font-mono">
-                <span className="text-slate-400 text-[9px] font-sans flex items-center gap-1">
+                <span className="text-slate-500 dark:text-slate-400 text-[9px] font-sans flex items-center gap-1">
                   Score:
                   {kpiAlert.isTriggered && (
-                    <span className="text-rose-400 font-bold font-sans text-[8px]">[Alert]</span>
+                    <span className="text-rose-600 dark:text-rose-400 font-bold font-sans text-[8px]">[Alert]</span>
                   )}
                 </span>
                 <span className={`font-black px-1 py-0.2 rounded text-[10px] ${
                   kpiAlert.isTriggered || hoveredPoint.score < 70
-                    ? 'text-rose-300 bg-rose-950/70 border border-rose-800/60'
+                    ? 'text-rose-700 bg-rose-50 border border-rose-200 dark:text-rose-300 dark:bg-rose-950/70 dark:border-rose-800/60'
                     : isOutperformingMA
-                    ? 'text-emerald-300 bg-emerald-950/60 border border-emerald-800/40'
-                    : 'text-cyan-300 bg-cyan-950/60 border border-cyan-800/40'
+                    ? 'text-emerald-700 bg-emerald-50 border border-emerald-200 dark:text-emerald-300 dark:bg-emerald-950/60 dark:border-emerald-800/40'
+                    : 'text-sky-700 bg-sky-50 border border-sky-200 dark:text-cyan-300 dark:bg-cyan-950/60 dark:border-cyan-800/40'
                 }`}>
                   {hoveredPoint.score}%
                 </span>
               </div>
 
               {/* 30D Moving Average Comparison Row */}
-              <div className="flex items-center justify-between gap-2 font-mono text-[8.5px] pt-0.5 border-t border-slate-800/70">
-                <span className="text-slate-400 text-[8.5px] font-sans">30D MA: {movingAvg30d}%</span>
+              <div className="flex items-center justify-between gap-2 font-mono text-[8.5px] pt-0.5 border-t border-slate-200 dark:border-slate-800/70">
+                <span className="text-slate-500 dark:text-slate-400 text-[8.5px] font-sans">30D MA: {movingAvg30d}%</span>
                 <span className={`px-1 py-0.2 rounded font-black font-sans ${
                   isOutperformingMA
-                    ? 'text-emerald-300 bg-emerald-950/80 border border-emerald-700/60'
+                    ? 'text-emerald-700 bg-emerald-50 border border-emerald-200 dark:text-emerald-300 dark:bg-emerald-950/80 dark:border-emerald-700/60'
                     : isUnderperformingMA
-                    ? 'text-rose-300 bg-rose-950/80 border border-rose-700/60'
-                    : 'text-slate-300 bg-slate-800'
+                    ? 'text-rose-700 bg-rose-50 border border-rose-200 dark:text-rose-300 dark:bg-rose-950/80 dark:border-rose-700/60'
+                    : 'text-slate-600 bg-slate-100 dark:text-slate-300 dark:bg-slate-800'
                 }`}>
                   {isOutperformingMA
                     ? `+${maDiff}% Above MA`
@@ -772,7 +771,7 @@ export const AdvisorKpiSparkline: React.FC<AdvisorKpiSparklineProps> = ({
 
       {/* Bottom Timeline Milestone Markers */}
       {showLabels && (
-        <div className="flex items-center justify-between text-[9px] font-mono text-slate-400 px-0.5 pt-0.5 border-t border-slate-800/50">
+        <div className="flex items-center justify-between text-[9px] font-mono text-slate-500 dark:text-slate-400 px-0.5 pt-0.5 border-t border-slate-200/80 dark:border-slate-800/50">
           {points.map((p, i) => {
             const isLast = i === points.length - 1;
             const isHovered = hoveredIndex === i;
@@ -781,10 +780,10 @@ export const AdvisorKpiSparkline: React.FC<AdvisorKpiSparklineProps> = ({
                 key={`label-${timeframe}-${i}`}
                 className={`transition-colors cursor-pointer ${
                   isHovered
-                    ? 'text-cyan-300 font-bold'
+                    ? 'text-sky-600 dark:text-cyan-300 font-bold'
                     : isLast
-                    ? 'text-slate-200 font-bold'
-                    : 'text-slate-400'
+                    ? 'text-slate-900 dark:text-slate-200 font-bold'
+                    : 'text-slate-500 dark:text-slate-400'
                 }`}
                 onMouseEnter={() => {
                   setHoveredPoint(p);

@@ -1,13 +1,9 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import {
-  Target,
   Users,
   User,
   PhoneCall,
-  DollarSign,
   Check,
-  Sliders,
-  Sparkles,
   Calendar
 } from 'lucide-react';
 import { StationedAdvisor, VirtualAdvisor } from '../types';
@@ -285,7 +281,9 @@ export const MonthlyTargetPlanner: React.FC<MonthlyTargetPlannerProps> = ({
                 {distributionMode === 'per_advisor' ? 'Sales Target / Advisor (৳)' : 'Total Team Sales Target (৳)'}
               </label>
               <div className="relative">
-                <DollarSign className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <span className="text-sm font-mono font-bold text-slate-500 dark:text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none select-none">
+                  ৳
+                </span>
                 <input
                   type="number"
                   min={0}
@@ -295,6 +293,25 @@ export const MonthlyTargetPlanner: React.FC<MonthlyTargetPlannerProps> = ({
                   placeholder="e.g. 150000"
                   className="w-full pl-9 pr-4 py-2.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 rounded-xl text-sm font-mono font-bold text-slate-900 dark:text-white focus:outline-none focus:border-sky-500"
                 />
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                {[100000, 150000, 200000].map((preset) => {
+                  const active = Number(teamSalesInput) === preset;
+                  return (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => setTeamSalesInput(String(preset))}
+                      className={`px-2 py-0.5 rounded-md text-[11px] font-mono font-bold border transition-colors cursor-pointer ${
+                        active
+                          ? 'bg-sky-600 text-white border-sky-600'
+                          : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-sky-400'
+                      }`}
+                    >
+                      ৳{preset / 1000}k
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
@@ -314,6 +331,25 @@ export const MonthlyTargetPlanner: React.FC<MonthlyTargetPlannerProps> = ({
                   placeholder="e.g. 80"
                   className="w-full pl-9 pr-4 py-2.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 rounded-xl text-sm font-mono font-bold text-slate-900 dark:text-white focus:outline-none focus:border-sky-500"
                 />
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                {[60, 80, 100].map((preset) => {
+                  const active = Number(teamCallsInput) === preset;
+                  return (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => setTeamCallsInput(String(preset))}
+                      className={`px-2 py-0.5 rounded-md text-[11px] font-mono font-bold border transition-colors cursor-pointer ${
+                        active
+                          ? 'bg-sky-600 text-white border-sky-600'
+                          : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-sky-400'
+                      }`}
+                    >
+                      {preset} calls
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </div>
@@ -384,7 +420,9 @@ export const MonthlyTargetPlanner: React.FC<MonthlyTargetPlannerProps> = ({
                 Monthly Sales Target (৳)
               </label>
               <div className="relative">
-                <DollarSign className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <span className="text-sm font-mono font-bold text-slate-500 dark:text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none select-none">
+                  ৳
+                </span>
                 <input
                   type="number"
                   min={0}
@@ -393,6 +431,25 @@ export const MonthlyTargetPlanner: React.FC<MonthlyTargetPlannerProps> = ({
                   onChange={(e) => setIndivSalesInput(e.target.value)}
                   className="w-full pl-9 pr-4 py-2.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 rounded-xl text-sm font-mono font-bold text-slate-900 dark:text-white focus:outline-none focus:border-sky-500"
                 />
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                {[100000, 150000, 200000].map((preset) => {
+                  const active = Number(indivSalesInput) === preset;
+                  return (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => setIndivSalesInput(String(preset))}
+                      className={`px-2 py-0.5 rounded-md text-[11px] font-mono font-bold border transition-colors cursor-pointer ${
+                        active
+                          ? 'bg-sky-600 text-white border-sky-600'
+                          : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-sky-400'
+                      }`}
+                    >
+                      ৳{preset / 1000}k
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
@@ -411,6 +468,25 @@ export const MonthlyTargetPlanner: React.FC<MonthlyTargetPlannerProps> = ({
                   onChange={(e) => setIndivCallsInput(e.target.value)}
                   className="w-full pl-9 pr-4 py-2.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 rounded-xl text-sm font-mono font-bold text-slate-900 dark:text-white focus:outline-none focus:border-sky-500"
                 />
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                {[60, 80, 100].map((preset) => {
+                  const active = Number(indivCallsInput) === preset;
+                  return (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => setIndivCallsInput(String(preset))}
+                      className={`px-2 py-0.5 rounded-md text-[11px] font-mono font-bold border transition-colors cursor-pointer ${
+                        active
+                          ? 'bg-sky-600 text-white border-sky-600'
+                          : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-sky-400'
+                      }`}
+                    >
+                      {preset} calls
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </div>

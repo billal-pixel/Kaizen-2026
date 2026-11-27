@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { StationedAdvisor, VirtualAdvisor, TaskItem, TimeLog, CallRecord } from '../types';
 import { formatKpiDisplay } from '../utils/sheetParser';
 import { AdvisorKpiSparkline } from './AdvisorKpiSparkline';
-import { User, Award, PhoneCall, DollarSign, Clock, CheckSquare, X, Edit2, Copy, Check, Zap, Plus, Send, Target } from 'lucide-react';
+import { User, Award, PhoneCall, DollarSign, Clock, CheckSquare, X, Edit2, Copy, Check, Zap, Plus, Send, Target, Headphones, CheckCircle2 } from 'lucide-react';
 import { KaizenLogo } from './KaizenLogo';
 
 interface AdvisorDetailModalProps {
@@ -69,14 +69,14 @@ export const AdvisorDetailModal: React.FC<AdvisorDetailModalProps> = ({
       createdAt: new Date().toISOString().slice(0, 10),
     };
     onAddTask(newTask);
-    showToast(`⚡ Assigned Calling Push to ${advisor.advisorName}`);
+    showToast(`Assigned Calling Push to ${advisor.advisorName}`);
   };
 
   const handleQuickAssignCeAudit = () => {
     if (!onAddTask) return;
     const newTask: TaskItem = {
       id: `task-${Date.now()}`,
-      title: 'CE Quality Audit & Script Review',
+      title: 'QA Quality Audit & Script Review',
       description: 'Conduct pitch script calibration and address objections.',
       team: type,
       assignedAdvisorId: advisor.id,
@@ -88,7 +88,7 @@ export const AdvisorDetailModal: React.FC<AdvisorDetailModalProps> = ({
       createdAt: new Date().toISOString().slice(0, 10),
     };
     onAddTask(newTask);
-    showToast(`🎧 Assigned CE Audit task to ${advisor.advisorName}`);
+    showToast(`Assigned QA Audit task to ${advisor.advisorName}`);
   };
 
   const handleQuickLogConversion = () => {
@@ -110,23 +110,23 @@ export const AdvisorDetailModal: React.FC<AdvisorDetailModalProps> = ({
       sheetSource: 'Performance Review Card',
     };
     onAddCallRecord(newRecord);
-    showToast(`✅ Logged Converted Call for ${advisor.advisorName}`);
+    showToast(`Logged Converted Call for ${advisor.advisorName}`);
   };
 
   const handleCopyBrief = () => {
     let brief = '';
     if (isStationed) {
-      brief = `📊 KAIZEN PERFORMANCE BRIEF - ${stAdvisor.advisorName} (${stAdvisor.employeeId || 'TE-ID'})
+      brief = `KAIZEN PERFORMANCE BRIEF - ${stAdvisor.advisorName} (${stAdvisor.employeeId || 'TE-ID'})
 • Division: Stationed Team
 • Reach Calls: ${stAdvisor.avgReach} | Talktime: ${stAdvisor.avgTalktime}
 • QA Score: ${typeof stAdvisor.qaScore === 'number' ? `${stAdvisor.qaScore}%` : (stAdvisor.qaScore || '83%')} | Exam: ${stAdvisor.avgExamMark}% | Briefing: ${stAdvisor.avgBriefingMark}%
 • Sales Revenue: ৳${stAdvisor.finalSalesData.toLocaleString('en-BD')}
 • Total KPI: ${formatKpiDisplay(stAdvisor.totalKpiScore)} | Grade: ${stAdvisor.kpiGrade}`;
     } else {
-      brief = `📊 KAIZEN PERFORMANCE BRIEF - ${vtAdvisor.advisorName} (${vtAdvisor.employeeId || 'TE-ID'})
+      brief = `KAIZEN PERFORMANCE BRIEF - ${vtAdvisor.advisorName} (${vtAdvisor.employeeId || 'TE-ID'})
 • Division: Virtual Team
 • Reach Calls: ${vtAdvisor.reachCall} | Talktime: ${vtAdvisor.actualTalkTime}
-• CE Count: ${vtAdvisor.ceCount} | Exam: ${vtAdvisor.exam}
+• QA Score: ${vtAdvisor.qaScore !== undefined ? (typeof vtAdvisor.qaScore === 'number' ? `${vtAdvisor.qaScore}%` : vtAdvisor.qaScore) : (vtAdvisor.ceCount > 1 ? `${vtAdvisor.ceCount}%` : '—')} | Exam: ${vtAdvisor.exam}
 • Sales Revenue: ৳${vtAdvisor.finalSales.toLocaleString('en-BD')}
 • Overall KPI: ${formatKpiDisplay(vtAdvisor.overallKpi)} | Total Salary: ৳${vtAdvisor.totalSalary.toLocaleString('en-BD')}`;
     }
@@ -505,8 +505,12 @@ export const AdvisorDetailModal: React.FC<AdvisorDetailModalProps> = ({
                   <p className="text-sm font-bold text-slate-900 dark:text-slate-100 font-mono">{vtAdvisor.actualTalkTime}</p>
                 </div>
                 <div className="bg-slate-50/80 dark:bg-[#111F36] border border-slate-200 dark:border-slate-800 rounded-xl p-3">
-                  <span className="text-[10px] text-slate-500 dark:text-slate-400 uppercase font-semibold">CE Count</span>
-                  <p className="text-sm font-bold text-slate-900 dark:text-slate-100">{vtAdvisor.ceCount}</p>
+                  <span className="text-[10px] text-slate-500 dark:text-slate-400 uppercase font-semibold">QA Score</span>
+                  <p className="text-sm font-bold text-emerald-600 dark:text-emerald-400">
+                    {vtAdvisor.qaScore !== undefined
+                      ? (typeof vtAdvisor.qaScore === 'number' ? `${vtAdvisor.qaScore}%` : vtAdvisor.qaScore)
+                      : (vtAdvisor.ceCount > 1 ? `${vtAdvisor.ceCount}%` : '—')}
+                  </p>
                 </div>
                 <div className="bg-slate-50/80 dark:bg-[#111F36] border border-slate-200 dark:border-slate-800 rounded-xl p-3">
                   <span className="text-[10px] text-slate-500 dark:text-slate-400 uppercase font-semibold">Final Sales</span>
@@ -538,25 +542,26 @@ export const AdvisorDetailModal: React.FC<AdvisorDetailModalProps> = ({
         </div>
 
         {/* 1-Click Review Quick Actions */}
-        <div className="bg-slate-50/80 dark:bg-[#111F36] border border-sky-200 dark:border-sky-900/60 rounded-xl p-3.5 space-y-2.5">
+        <div className="bg-slate-50/80 dark:bg-[#111F36] border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-3">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-sky-700 dark:text-sky-300 flex items-center gap-1.5">
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
               <Zap className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
               1-Click Review Quick Actions
             </span>
             {quickActionToast && (
-              <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold animate-pulse">
+              <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold">
                 {quickActionToast}
               </span>
             )}
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <button
+              type="button"
               onClick={handleQuickAssignCallingPush}
-              className="flex items-center gap-2 bg-white hover:bg-sky-50 dark:bg-[#0B172A] dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-sky-300 px-3 py-2 rounded-xl text-left transition-all group shadow-xs cursor-pointer active:scale-98"
+              className="flex items-center gap-2.5 bg-white hover:bg-sky-50/80 dark:bg-[#0B172A] dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-sky-300 px-3.5 py-2.5 rounded-xl text-left transition-colors group cursor-pointer"
             >
-              <div className="w-6 h-6 rounded-lg bg-sky-100 dark:bg-sky-900/70 text-sky-700 dark:text-sky-300 flex items-center justify-center font-bold text-xs shrink-0">
-                ⚡
+              <div className="w-7 h-7 rounded-lg bg-sky-50 dark:bg-sky-950/70 text-sky-600 dark:text-sky-400 border border-sky-200/80 dark:border-sky-800/60 flex items-center justify-center shrink-0">
+                <Zap className="w-3.5 h-3.5" />
               </div>
               <div className="min-w-0">
                 <span className="text-xs font-semibold text-slate-900 dark:text-slate-100 group-hover:text-sky-600 dark:group-hover:text-sky-400 block truncate">Assign 25-Call Push</span>
@@ -565,27 +570,29 @@ export const AdvisorDetailModal: React.FC<AdvisorDetailModalProps> = ({
             </button>
 
             <button
+              type="button"
               onClick={handleQuickAssignCeAudit}
-              className="flex items-center gap-2 bg-white hover:bg-amber-50 dark:bg-[#0B172A] dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-amber-300 px-3 py-2 rounded-xl text-left transition-all group shadow-xs cursor-pointer active:scale-98"
+              className="flex items-center gap-2.5 bg-white hover:bg-amber-50/80 dark:bg-[#0B172A] dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-amber-300 px-3.5 py-2.5 rounded-xl text-left transition-colors group cursor-pointer"
             >
-              <div className="w-6 h-6 rounded-lg bg-amber-100 dark:bg-amber-900/70 text-amber-800 dark:text-amber-300 flex items-center justify-center font-bold text-xs shrink-0">
-                🎧
+              <div className="w-7 h-7 rounded-lg bg-amber-50 dark:bg-amber-950/70 text-amber-600 dark:text-amber-400 border border-amber-200/80 dark:border-amber-800/60 flex items-center justify-center shrink-0">
+                <Headphones className="w-3.5 h-3.5" />
               </div>
               <div className="min-w-0">
-                <span className="text-xs font-semibold text-slate-900 dark:text-slate-100 group-hover:text-amber-800 dark:group-hover:text-amber-300 block truncate">Assign CE Audit</span>
+                <span className="text-xs font-semibold text-slate-900 dark:text-slate-100 group-hover:text-amber-700 dark:group-hover:text-amber-300 block truncate">Assign CE Audit</span>
                 <span className="text-[10px] text-slate-500 dark:text-slate-400">Quality Calibration</span>
               </div>
             </button>
 
             <button
+              type="button"
               onClick={handleQuickLogConversion}
-              className="flex items-center gap-2 bg-white hover:bg-emerald-50 dark:bg-[#0B172A] dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-emerald-300 px-3 py-2 rounded-xl text-left transition-all group shadow-xs cursor-pointer active:scale-98"
+              className="flex items-center gap-2.5 bg-white hover:bg-emerald-50/80 dark:bg-[#0B172A] dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-emerald-300 px-3.5 py-2.5 rounded-xl text-left transition-colors group cursor-pointer"
             >
-              <div className="w-6 h-6 rounded-lg bg-emerald-100 dark:bg-emerald-900/70 text-emerald-800 dark:text-emerald-300 flex items-center justify-center font-bold text-xs shrink-0">
-                ✅
+              <div className="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-950/70 text-emerald-600 dark:text-emerald-400 border border-emerald-200/80 dark:border-emerald-800/60 flex items-center justify-center shrink-0">
+                <CheckCircle2 className="w-3.5 h-3.5" />
               </div>
               <div className="min-w-0">
-                <span className="text-xs font-semibold text-slate-900 dark:text-slate-100 group-hover:text-emerald-800 dark:group-hover:text-emerald-300 block truncate">Log Converted Call</span>
+                <span className="text-xs font-semibold text-slate-900 dark:text-slate-100 group-hover:text-emerald-700 dark:group-hover:text-emerald-300 block truncate">Log Converted Call</span>
                 <span className="text-[10px] text-slate-500 dark:text-slate-400">+Course Closing</span>
               </div>
             </button>

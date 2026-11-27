@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef, useCallback } from 'react';
+import React, { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import confetti from 'canvas-confetti';
 import { StationedAdvisor, VirtualAdvisor, TeamType, CallRecord, TimeLog } from '../types';
@@ -22,7 +22,7 @@ import {
   Columns3,
   User,
   PartyPopper,
-  Radio
+  Clock
 } from 'lucide-react';
 
 export type RankTimeframe = 'month' | 'last_day' | 'week';
@@ -226,170 +226,27 @@ const CircularMotionGauge: React.FC<{
   );
 };
 
-// 4. Studio Background Motion Graphics Mesh (Floating Diamonds, Geometric Gyros)
-const StudioBackgroundMotionGraphics: React.FC = () => {
-  return (
-    <div className="absolute inset-0 pointer-events-none overflow-hidden z-0">
-      {/* Animated Floating 4-Point Motion Graphic Sparkle Diamond 1 */}
-      <motion.svg
-        className="absolute top-6 left-12 w-6 h-6 text-amber-400/40"
-        viewBox="0 0 24 24"
-        animate={{
-          y: [0, -16, 0],
-          rotate: [0, 90, 180, 270, 360],
-          scale: [0.85, 1.2, 0.85],
-          opacity: [0.3, 0.75, 0.3],
-        }}
-        transition={{ duration: 7, repeat: Infinity, ease: "easeInOut" }}
-      >
-        <path fill="currentColor" d="M12 0L14.5 9.5L24 12L14.5 14.5L12 24L9.5 14.5L0 12L9.5 9.5L12 0Z" />
-      </motion.svg>
-
-      {/* Floating Sparkle Diamond 2 */}
-      <motion.svg
-        className="absolute bottom-10 right-20 w-8 h-8 text-cyan-400/40"
-        viewBox="0 0 24 24"
-        animate={{
-          y: [0, 20, 0],
-          rotate: [360, 270, 180, 90, 0],
-          scale: [1, 1.3, 1],
-          opacity: [0.3, 0.8, 0.3],
-        }}
-        transition={{ duration: 9, repeat: Infinity, ease: "easeInOut", delay: 1 }}
-      >
-        <path fill="currentColor" d="M12 0L14.5 9.5L24 12L14.5 14.5L12 24L9.5 14.5L0 12L9.5 9.5L12 0Z" />
-      </motion.svg>
-
-      {/* Floating Sparkle Diamond 3 (Center Rose) */}
-      <motion.svg
-        className="absolute top-1/2 left-1/3 w-5 h-5 text-rose-400/35"
-        viewBox="0 0 24 24"
-        animate={{
-          y: [-10, 15, -10],
-          x: [-5, 10, -5],
-          scale: [0.9, 1.25, 0.9],
-          opacity: [0.2, 0.65, 0.2],
-        }}
-        transition={{ duration: 8, repeat: Infinity, ease: "easeInOut", delay: 2 }}
-      >
-        <path fill="currentColor" d="M12 0L14.5 9.5L24 12L14.5 14.5L12 24L9.5 14.5L0 12L9.5 9.5L12 0Z" />
-      </motion.svg>
-
-      {/* Rotating Geometric Concentric Motion Gyro in Top-Right */}
-      <motion.svg
-        className="absolute -top-16 -right-16 w-56 h-56 text-amber-400/10 pointer-events-none"
-        viewBox="0 0 200 200"
-        animate={{ rotate: 360 }}
-        transition={{ duration: 35, repeat: Infinity, ease: "linear" }}
-      >
-        <circle cx="100" cy="100" r="80" fill="none" stroke="currentColor" strokeWidth="1.5" strokeDasharray="8 8" />
-        <circle cx="100" cy="100" r="60" fill="none" stroke="currentColor" strokeWidth="1" strokeDasharray="4 6" />
-        <circle cx="100" cy="100" r="40" fill="none" stroke="currentColor" strokeWidth="1.5" strokeDasharray="12 4" />
-      </motion.svg>
-
-      {/* Rotating Geometric Concentric Motion Gyro in Bottom-Left */}
-      <motion.svg
-        className="absolute -bottom-16 -left-16 w-56 h-56 text-cyan-400/10 pointer-events-none"
-        viewBox="0 0 200 200"
-        animate={{ rotate: -360 }}
-        transition={{ duration: 40, repeat: Infinity, ease: "linear" }}
-      >
-        <circle cx="100" cy="100" r="85" fill="none" stroke="currentColor" strokeWidth="1.5" strokeDasharray="6 10" />
-        <circle cx="100" cy="100" r="65" fill="none" stroke="currentColor" strokeWidth="1" strokeDasharray="8 4" />
-      </motion.svg>
-    </div>
-  );
-};
-
-// 5. Interactive 3D Card with Mouse-driven Tilt, Specular Glare and Continuous Animated Border Glow
+// 4. Clean Hover-Elevation Card (replaces dizzying 3D tilt & laser border beam)
 const Interactive3DCard: React.FC<{
   children: React.ReactNode;
   className?: string;
   onClick?: () => void;
   isChampion?: boolean;
   borderBeamGradient?: string;
-}> = ({ children, className = '', onClick, isChampion = false, borderBeamGradient = 'from-amber-400 via-yellow-300 to-amber-500' }) => {
-  const cardRef = useRef<HTMLDivElement>(null);
-  const [rotateX, setRotateX] = useState(0);
-  const [rotateY, setRotateY] = useState(0);
-  const [glarePos, setGlarePos] = useState({ x: 50, y: 50, opacity: 0 });
-
-  const handleMouseMove = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
-    if (!cardRef.current) return;
-    const rect = cardRef.current.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-    
-    const centerX = rect.width / 2;
-    const centerY = rect.height / 2;
-
-    // Fluid 3D tilt with responsive tactile spring
-    const rotX = ((y - centerY) / centerY) * -7;
-    const rotY = ((x - centerX) / centerX) * 7;
-
-    setRotateX(rotX);
-    setRotateY(rotY);
-    setGlarePos({
-      x: (x / rect.width) * 100,
-      y: (y / rect.height) * 100,
-      opacity: 0.22,
-    });
-  }, []);
-
-  const handleMouseLeave = useCallback(() => {
-    setRotateX(0);
-    setRotateY(0);
-    setGlarePos(prev => ({ ...prev, opacity: 0 }));
-  }, []);
-
+}> = ({ children, className = '', onClick }) => {
   return (
     <motion.div
-      ref={cardRef}
-      onMouseMove={handleMouseMove}
-      onMouseLeave={handleMouseLeave}
       onClick={onClick}
-      style={{
-        perspective: 1100,
-        transformStyle: 'preserve-3d',
-      }}
-      animate={{
-        rotateX,
-        rotateY,
-      }}
       whileHover={{
-        y: -5,
-        scale: 1.015,
-        transition: { type: 'spring', stiffness: 350, damping: 22 }
+        y: -2,
+        transition: { duration: 0.2, ease: 'easeOut' }
       }}
       whileTap={{
-        scale: 0.985,
-        transition: { type: 'spring', stiffness: 450, damping: 25 }
+        scale: 0.992,
+        transition: { duration: 0.12 }
       }}
-      transition={{
-        type: 'spring',
-        stiffness: 320,
-        damping: 22,
-        mass: 0.45,
-      }}
-      className={`relative transition-all duration-300 ${className}`}
+      className={`relative transition-all duration-200 ${className}`}
     >
-      {/* Animated Glowing Border Beam on Top of Card */}
-      <div className="absolute inset-0 rounded-3xl overflow-hidden pointer-events-none z-10 p-[2px]">
-        <motion.div
-          animate={{ x: ['-100%', '200%'] }}
-          transition={{ repeat: Infinity, duration: isChampion ? 2.5 : 3.5, ease: "linear" }}
-          className={`w-1/2 h-[3px] absolute top-0 left-0 bg-gradient-to-r ${borderBeamGradient} shadow-[0_0_12px_rgba(255,255,255,0.9)]`}
-        />
-      </div>
-
-      {/* Dynamic Specular Glare Layer */}
-      <div 
-        className="absolute inset-0 rounded-3xl pointer-events-none transition-opacity duration-300 z-30"
-        style={{
-          opacity: glarePos.opacity,
-          background: `radial-gradient(circle at ${glarePos.x}% ${glarePos.y}%, rgba(255,255,255,0.5) 0%, rgba(255,255,255,0) 65%)`,
-        }}
-      />
       {children}
     </motion.div>
   );
@@ -778,9 +635,7 @@ export const TopRankAdvisorSpotlight: React.FC<TopRankAdvisorSpotlightProps> = (
   };
 
   return (
-    <div className="top-3-advisors-spotlight bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-7 sm:p-9 shadow-xs space-y-7 relative overflow-hidden transition-all">
-      {/* Subtle Studio Ambient Background Mesh */}
-      <StudioBackgroundMotionGraphics />
+    <div className="top-3-advisors-spotlight bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-6 sm:p-8 shadow-xs space-y-7 relative overflow-hidden transition-all">
 
       {/* Floating Particle Fireworks Emojis Overlay */}
       <AnimatePresence>
@@ -843,7 +698,7 @@ export const TopRankAdvisorSpotlight: React.FC<TopRankAdvisorSpotlightProps> = (
                 Top 3 Advisors Performance Spotlight
               </h2>
               <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                · Verified October MTD
+                · Verified November MTD
               </span>
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400 font-normal mt-0.5">
@@ -1033,19 +888,8 @@ export const TopRankAdvisorSpotlight: React.FC<TopRankAdvisorSpotlightProps> = (
                 isChampion={isChampion}
                 borderBeamGradient={theme.borderBeamGradient}
                 onClick={() => onSelectAdvisor && onSelectAdvisor(advisor.raw, advisor.team)}
-                className={`rank-card advisor-card ${theme.cardBg} ${theme.cardBorder} rounded-2xl p-6 sm:p-7 md:p-8 flex flex-col justify-between cursor-pointer group relative overflow-hidden transition-all duration-300 ${theme.podiumElevation}`}
+                className={`rank-card advisor-card ${theme.cardBg} ${theme.cardBorder} rounded-2xl p-6 sm:p-7 flex flex-col justify-between cursor-pointer group relative overflow-hidden transition-all duration-200 ${theme.podiumElevation}`}
               >
-
-                {/* Champion Sparkle Ambient Overlay */}
-                {isChampion && (
-                  <motion.div
-                    animate={{ rotate: 360, scale: [1, 1.1, 1] }}
-                    transition={{ repeat: Infinity, duration: 20, ease: "linear" }}
-                    className="absolute -top-8 -right-8 pointer-events-none text-amber-400/30 dark:text-amber-400/25"
-                  >
-                    <Sparkles className="w-28 h-28" />
-                  </motion.div>
-                )}
 
                 {/* Card Top Section: Clean Hierarchical Header */}
                 <div className="space-y-4 relative z-10">
@@ -1112,14 +956,10 @@ export const TopRankAdvisorSpotlight: React.FC<TopRankAdvisorSpotlightProps> = (
                           {advisor.name}
                         </h3>
 
-                        {/* Real-Time Pulsating Glow Status Indicator with Motion Graphic Soundwave */}
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-500 text-white shadow-md shadow-emerald-500/40">
-                          <span className="relative flex h-1.5 w-1.5">
-                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-90"></span>
-                            <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-white"></span>
-                          </span>
+                        {/* Active Status Indicator */}
+                        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                          <span className="inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500"></span>
                           <span>Active</span>
-                          <LiveActivitySoundwaveGraphic colorClass="text-white" />
                         </span>
                       </div>
 
@@ -1299,20 +1139,13 @@ export const TopRankAdvisorSpotlight: React.FC<TopRankAdvisorSpotlightProps> = (
                               <span className={`font-mono font-black ${theme.accentColor}`}>{advisor.targetProgressPct}%</span>
                             </div>
 
-                            <div className="relative w-full h-3 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden shadow-inner">
+                            <div className="relative w-full h-2.5 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
                               <motion.div
                                 initial={{ width: 0 }}
                                 animate={{ width: `${Math.min(100, advisor.targetProgressPct)}%` }}
-                                transition={{ duration: 1.2, ease: "easeOut" }}
-                                className={`relative h-full rounded-full bg-gradient-to-r ${theme.progressColor} ${theme.progressGlow} overflow-hidden`}
-                              >
-                                {/* Continuous laser scan beam across progress bar */}
-                                <motion.div
-                                  animate={{ x: ['-100%', '200%'] }}
-                                  transition={{ repeat: Infinity, duration: 2.0, ease: "easeInOut" }}
-                                  className="w-1/3 h-full bg-gradient-to-r from-transparent via-white to-transparent"
-                                />
-                              </motion.div>
+                                transition={{ duration: 0.9, ease: "easeOut" }}
+                                className={`h-full rounded-full bg-gradient-to-r ${theme.progressColor}`}
+                              />
                             </div>
                           </div>
                         </div>
@@ -1373,14 +1206,8 @@ export const TopRankAdvisorSpotlight: React.FC<TopRankAdvisorSpotlightProps> = (
                             >
                               {advisor.team === 'virtual' ? 'Total Talk' : (timeframe === 'last_day' ? 'Duty Talk' : 'Avg Talk')}
                             </span>
-                            <div className="my-1">
-                              <motion.div 
-                                animate={{ rotate: 360 }}
-                                transition={{ repeat: Infinity, duration: 12, ease: "linear" }}
-                                className="w-5 h-5 rounded-full border-2 border-dashed border-violet-400 flex items-center justify-center text-[8px] font-bold text-violet-600"
-                              >
-                                ⏱
-                              </motion.div>
+                            <div className="my-1.5 text-violet-600 dark:text-violet-400">
+                              <Clock className="w-5 h-5" />
                             </div>
                             <span className="metric-value text-xs sm:text-sm font-black text-violet-600 dark:text-violet-400 font-mono truncate block">
                               {advisor.talkTime}

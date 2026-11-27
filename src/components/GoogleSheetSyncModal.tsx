@@ -238,39 +238,41 @@ export const GoogleSheetSyncModal: React.FC<GoogleSheetSyncModalProps> = ({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 flex items-center justify-center p-4"
+          className="fixed inset-0 bg-slate-900/50 dark:bg-slate-950/75 backdrop-blur-xs z-50 flex items-center justify-center p-4"
         >
           <motion.div
             initial={{ scale: 0.95, opacity: 0, y: 15 }}
             animate={{ scale: 1, opacity: 1, y: 0 }}
             exit={{ scale: 0.95, opacity: 0, y: 15 }}
             transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-            className="bg-white border border-[#E2E8F0] rounded-2xl max-w-2xl w-full p-6 shadow-2xl relative space-y-5 max-h-[90vh] overflow-y-auto"
+            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-2xl w-full p-6 shadow-2xl relative space-y-5 max-h-[90vh] overflow-y-auto text-slate-900 dark:text-slate-100"
           >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
+        <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
           <div className="flex items-center gap-2.5">
             <KaizenLogo size="sm" />
             <div>
-              <h3 className="text-base font-bold text-[#0F172A]">Sync Data from Google Sheets</h3>
-              <p className="text-[11px] text-[#64748B]">Kaizen Team Live Metrics & Advisory Performance Sync</p>
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">Sync Data from Google Sheets</h3>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">Kaizen Team Live Metrics &amp; Advisory Performance Sync</p>
             </div>
           </div>
-          <button onClick={onClose} className="text-slate-400 hover:text-[#0F172A] p-1 cursor-pointer">
+          <button onClick={onClose} className="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 cursor-pointer">
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Target Team & Sync Method Tabs */}
         <div className="space-y-3">
-          <div className="flex items-center justify-between bg-[#F6F7F9] p-2 rounded-xl border border-[#E2E8F0]">
-            <span className="text-xs font-semibold text-[#0F172A]">Target Advisory Team:</span>
+          <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-50 dark:bg-slate-800/60 p-2 rounded-xl border border-slate-200 dark:border-slate-700/80">
+            <span className="text-xs font-semibold text-slate-900 dark:text-slate-100">Target Advisory Team:</span>
             <div className="flex items-center gap-1 text-xs">
               <button
                 type="button"
                 onClick={() => setTargetTeam('auto')}
                 className={`px-3 py-1.5 rounded-lg font-semibold transition-all cursor-pointer ${
-                  targetTeam === 'auto' ? 'bg-white text-[#3B7A75] border border-[#E2E8F0] shadow-xs' : 'text-[#64748B] hover:text-[#0F172A]'
+                  targetTeam === 'auto'
+                    ? 'bg-white dark:bg-slate-900 text-sky-700 dark:text-sky-300 border border-slate-200 dark:border-slate-700 shadow-xs'
+                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 Auto Detect
@@ -279,7 +281,9 @@ export const GoogleSheetSyncModal: React.FC<GoogleSheetSyncModalProps> = ({
                 type="button"
                 onClick={() => setTargetTeam('stationed')}
                 className={`px-3 py-1.5 rounded-lg font-semibold transition-all cursor-pointer ${
-                  targetTeam === 'stationed' ? 'bg-white text-[#3B7A75] border border-[#E2E8F0] shadow-xs' : 'text-[#64748B] hover:text-[#0F172A]'
+                  targetTeam === 'stationed'
+                    ? 'bg-white dark:bg-slate-900 text-sky-700 dark:text-sky-300 border border-slate-200 dark:border-slate-700 shadow-xs'
+                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 Stationed Team
@@ -288,7 +292,9 @@ export const GoogleSheetSyncModal: React.FC<GoogleSheetSyncModalProps> = ({
                 type="button"
                 onClick={() => setTargetTeam('virtual')}
                 className={`px-3 py-1.5 rounded-lg font-semibold transition-all cursor-pointer ${
-                  targetTeam === 'virtual' ? 'bg-white text-[#3B7A75] border border-[#E2E8F0] shadow-xs' : 'text-[#64748B] hover:text-[#0F172A]'
+                  targetTeam === 'virtual'
+                    ? 'bg-white dark:bg-slate-900 text-sky-700 dark:text-sky-300 border border-slate-200 dark:border-slate-700 shadow-xs'
+                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 Virtual Team
@@ -296,32 +302,38 @@ export const GoogleSheetSyncModal: React.FC<GoogleSheetSyncModalProps> = ({
             </div>
           </div>
 
-          <div className="flex items-center gap-1 bg-[#F6F7F9] p-1 rounded-xl border border-[#E2E8F0] text-xs font-semibold text-[#64748B]">
+          <div className="flex items-center gap-1 bg-slate-50 dark:bg-slate-800/60 p-1 rounded-xl border border-slate-200 dark:border-slate-700/80 text-xs font-semibold text-slate-500 dark:text-slate-400">
             <button
               onClick={() => setSyncMode('paste')}
               className={`flex-1 py-2 px-3 rounded-lg flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
-                syncMode === 'paste' ? 'bg-white text-[#3B7A75] shadow-xs border border-[#E2E8F0]' : 'hover:text-[#0F172A]'
+                syncMode === 'paste'
+                  ? 'bg-white dark:bg-slate-900 text-sky-700 dark:text-sky-300 shadow-xs border border-slate-200 dark:border-slate-700'
+                  : 'hover:text-slate-900 dark:hover:text-white'
               }`}
             >
-              <Clipboard className="w-3.5 h-3.5 text-[#3B7A75]" />
+              <Clipboard className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
               <span>Paste Sheet Cells (Ctrl+C)</span>
             </button>
             <button
               onClick={() => setSyncMode('url')}
               className={`flex-1 py-2 px-3 rounded-lg flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
-                syncMode === 'url' ? 'bg-white text-[#3B7A75] shadow-xs border border-[#E2E8F0]' : 'hover:text-[#0F172A]'
+                syncMode === 'url'
+                  ? 'bg-white dark:bg-slate-900 text-sky-700 dark:text-sky-300 shadow-xs border border-slate-200 dark:border-slate-700'
+                  : 'hover:text-slate-900 dark:hover:text-white'
               }`}
             >
-              <RefreshCw className="w-3.5 h-3.5 text-[#3B7A75]" />
+              <RefreshCw className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
               <span>Sheet Link URL</span>
             </button>
             <button
               onClick={() => setSyncMode('upload')}
               className={`flex-1 py-2 px-3 rounded-lg flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
-                syncMode === 'upload' ? 'bg-white text-[#3B7A75] shadow-xs border border-[#E2E8F0]' : 'hover:text-[#0F172A]'
+                syncMode === 'upload'
+                  ? 'bg-white dark:bg-slate-900 text-sky-700 dark:text-sky-300 shadow-xs border border-slate-200 dark:border-slate-700'
+                  : 'hover:text-slate-900 dark:hover:text-white'
               }`}
             >
-              <Upload className="w-3.5 h-3.5 text-[#3B7A75]" />
+              <Upload className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
               <span>Upload CSV</span>
             </button>
           </div>
@@ -331,13 +343,13 @@ export const GoogleSheetSyncModal: React.FC<GoogleSheetSyncModalProps> = ({
         {syncMode === 'url' && (
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <label className="block text-xs font-semibold text-[#0F172A]">Google Sheet Shareable URL</label>
-              <span className="text-[10px] text-[#3B7A75] font-mono font-bold">Select preset or paste URL</span>
+              <label className="block text-xs font-semibold text-slate-900 dark:text-white">Google Sheet Shareable URL</label>
+              <span className="text-[10px] text-sky-600 dark:text-sky-400 font-mono font-bold">Select preset or paste URL</span>
             </div>
 
             {/* Quick Sheet Link Presets */}
             <div className="space-y-1.5">
-              <span className="text-[10px] font-bold text-[#64748B] uppercase tracking-wider block">Available Connected Sheets:</span>
+              <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">Available Connected Sheets:</span>
               <div className="grid grid-cols-1 gap-1.5">
                 {sheetPresets.map((preset) => {
                   const isSelected = sheetUrl.includes(preset.url.split('/d/')[1]?.substring(0, 15) || '');
@@ -351,16 +363,18 @@ export const GoogleSheetSyncModal: React.FC<GoogleSheetSyncModalProps> = ({
                       }}
                       className={`text-left p-2.5 rounded-xl border flex items-center justify-between gap-2 transition-all text-xs cursor-pointer ${
                         isSelected 
-                          ? 'bg-teal-50/80 border-[#3B7A75] text-[#3B7A75] ring-1 ring-[#3B7A75]/30' 
-                          : 'bg-[#F6F7F9] border-[#E2E8F0] text-slate-700 hover:text-[#0F172A] hover:bg-slate-100'
+                          ? 'bg-sky-50/80 border-sky-500 text-sky-700 dark:bg-sky-950/50 dark:border-sky-500 dark:text-sky-300 ring-1 ring-sky-500/30' 
+                          : 'bg-slate-50 border-slate-200 text-slate-700 hover:text-slate-900 hover:bg-slate-100 dark:bg-slate-800/60 dark:border-slate-700 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800'
                       }`}
                     >
                       <div className="flex items-center gap-2 min-w-0">
-                        <FileSpreadsheet className={`w-4 h-4 shrink-0 ${isSelected ? 'text-[#3B7A75]' : 'text-slate-400'}`} />
+                        <FileSpreadsheet className={`w-4 h-4 shrink-0 ${isSelected ? 'text-sky-600 dark:text-sky-400' : 'text-slate-400'}`} />
                         <span className="font-bold truncate">{preset.name}</span>
                       </div>
                       <span className={`text-[9px] px-2 py-0.5 rounded-md font-bold shrink-0 ${
-                        isSelected ? 'bg-[#3B7A75] text-white' : 'bg-white border border-[#E2E8F0] text-[#64748B]'
+                        isSelected
+                          ? 'bg-[var(--brand-primary)] text-white'
+                          : 'bg-white border border-slate-200 text-slate-600 dark:bg-slate-900 dark:border-slate-700 dark:text-slate-400'
                       }`}>
                         {preset.badge}
                       </span>
@@ -376,20 +390,20 @@ export const GoogleSheetSyncModal: React.FC<GoogleSheetSyncModalProps> = ({
                 value={sheetUrl}
                 onChange={(e) => setSheetUrl(e.target.value)}
                 placeholder="https://docs.google.com/spreadsheets/d/..."
-                className="w-full bg-white border border-[#E2E8F0] rounded-xl p-2.5 text-xs text-[#0F172A] font-mono focus:outline-none focus:border-[#3B7A75]"
+                className="w-full bg-white dark:bg-slate-950/70 border border-slate-200 dark:border-slate-700 rounded-xl p-2.5 text-xs text-slate-900 dark:text-white font-mono focus:outline-none focus:border-sky-500"
               />
               <button
                 onClick={() => handleFetchSheet()}
                 disabled={syncing}
-                className="bg-[#3B7A75] hover:bg-[#326965] text-white font-bold px-4 py-2.5 rounded-xl text-xs flex items-center gap-1.5 whitespace-nowrap shadow-xs transition-all shrink-0 cursor-pointer"
+                className="bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white font-bold px-4 py-2.5 rounded-xl text-xs flex items-center gap-1.5 whitespace-nowrap shadow-xs transition-all shrink-0 cursor-pointer"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} />
                 <span>Fetch Sheet</span>
               </button>
             </div>
-            <div className="flex items-start gap-2 bg-teal-50/60 p-2.5 rounded-lg border border-teal-200 text-[11px] text-[#0F172A]">
-              <HelpCircle className="w-4 h-4 text-[#3B7A75] shrink-0 mt-0.5" />
-              <span>Ensure your Google Sheet link is set to <strong>"Anyone with the link can view"</strong>. If your sheet is internal/private, switch to the <strong>"Paste Sheet Cells"</strong> tab to copy-paste rows in 1 click!</span>
+            <div className="flex items-start gap-2 bg-sky-50/70 dark:bg-sky-950/40 p-2.5 rounded-lg border border-sky-200 dark:border-sky-800/60 text-[11px] text-slate-800 dark:text-slate-200">
+              <HelpCircle className="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0 mt-0.5" />
+              <span>Ensure your Google Sheet link is set to <strong>&ldquo;Anyone with the link can view&rdquo;</strong>. If your sheet is internal/private, switch to the <strong>&ldquo;Paste Sheet Cells&rdquo;</strong> tab to copy-paste rows in 1 click!</span>
             </div>
           </div>
         )}
@@ -398,8 +412,8 @@ export const GoogleSheetSyncModal: React.FC<GoogleSheetSyncModalProps> = ({
         {syncMode === 'paste' && (
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <label className="block text-xs font-semibold text-[#0F172A]">Copy & Paste Google Sheet Data</label>
-              <span className="text-[10px] text-[#3B7A75] font-mono font-bold">Select cells in Google Sheets -&gt; Ctrl+C -&gt; Paste below</span>
+              <label className="block text-xs font-semibold text-slate-900 dark:text-white">Copy &amp; Paste Google Sheet Data</label>
+              <span className="text-[10px] text-sky-600 dark:text-sky-400 font-mono font-bold">Select cells in Google Sheets -&gt; Ctrl+C -&gt; Paste below</span>
             </div>
             <textarea
               rows={5}
@@ -409,26 +423,26 @@ export const GoogleSheetSyncModal: React.FC<GoogleSheetSyncModalProps> = ({
 Example:
 Station Advisor	Avg Reach	Avg Talktime	CE Count	Avg Exam Mark	Final Sales Data
 Tariqul Islam	142	03:45:20	28	92.5	245000"
-              className="w-full bg-white border border-[#E2E8F0] rounded-xl p-3 text-xs text-[#0F172A] font-mono focus:outline-none focus:border-[#3B7A75]"
+              className="w-full bg-white dark:bg-slate-950/70 border border-slate-200 dark:border-slate-700 rounded-xl p-3 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 font-mono focus:outline-none focus:border-sky-500"
             />
             <button
               onClick={handleParsePastedText}
               disabled={syncing || !pastedText.trim()}
-              className="w-full bg-[#3B7A75] hover:bg-[#326965] disabled:opacity-50 text-white font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer"
+              className="w-full bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] disabled:opacity-50 text-white font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer"
             >
               <Sparkles className="w-4 h-4" />
-              <span>Parse & Process Copied Rows</span>
+              <span>Parse &amp; Process Copied Rows</span>
             </button>
           </div>
         )}
 
         {/* Tab 3: CSV File Upload */}
         {syncMode === 'upload' && (
-          <div className="border-2 border-dashed border-[#E2E8F0] hover:border-[#3B7A75] rounded-xl p-6 text-center bg-[#F6F7F9] transition-colors space-y-2">
-            <Upload className="w-8 h-8 text-[#3B7A75] mx-auto" />
-            <p className="text-xs font-semibold text-[#0F172A]">Upload CSV File directly</p>
-            <p className="text-[11px] text-[#64748B]">Supports exported .csv sheets matching Kaizen Team column names</p>
-            <label className="mt-2 inline-block bg-white hover:bg-slate-100 text-[#3B7A75] border border-[#E2E8F0] font-bold px-4 py-2 rounded-xl text-xs cursor-pointer transition-all shadow-xs">
+          <div className="border-2 border-dashed border-slate-200 dark:border-slate-700 hover:border-sky-500 dark:hover:border-sky-400 rounded-xl p-6 text-center bg-slate-50 dark:bg-slate-800/40 transition-colors space-y-2">
+            <Upload className="w-8 h-8 text-sky-600 dark:text-sky-400 mx-auto" />
+            <p className="text-xs font-semibold text-slate-900 dark:text-white">Upload CSV File directly</p>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">Supports exported .csv sheets matching Kaizen Team column names</p>
+            <label className="mt-2 inline-block bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-sky-700 dark:text-sky-300 border border-slate-200 dark:border-slate-700 font-bold px-4 py-2 rounded-xl text-xs cursor-pointer transition-all shadow-xs">
               Browse CSV File
               <input type="file" accept=".csv" onChange={handleFileUpload} className="hidden" />
             </label>
@@ -436,29 +450,29 @@ Tariqul Islam	142	03:45:20	28	92.5	245000"
         )}
 
         {/* Import Mode Selection */}
-        <div className="flex items-center justify-between bg-[#F6F7F9] p-3 rounded-xl border border-[#E2E8F0]">
-          <div className="flex items-center gap-2 text-xs font-semibold text-[#0F172A]">
-            <Layers className="w-4 h-4 text-[#3B7A75]" />
+        <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-50 dark:bg-slate-800/60 p-3 rounded-xl border border-slate-200 dark:border-slate-700/80">
+          <div className="flex items-center gap-2 text-xs font-semibold text-slate-900 dark:text-white">
+            <Layers className="w-4 h-4 text-sky-600 dark:text-sky-400" />
             <span>Dashboard Sync Strategy:</span>
           </div>
           <div className="flex items-center gap-4 text-xs">
-            <label className="flex items-center gap-1.5 cursor-pointer text-[#0F172A]">
+            <label className="flex items-center gap-1.5 cursor-pointer text-slate-800 dark:text-slate-200">
               <input
                 type="radio"
                 name="importOption"
                 checked={importOption === 'replace'}
                 onChange={() => setImportOption('replace')}
-                className="text-[#3B7A75] focus:ring-0"
+                className="accent-sky-600"
               />
               <span className="font-medium">Replace Existing Records</span>
             </label>
-            <label className="flex items-center gap-1.5 cursor-pointer text-[#0F172A]">
+            <label className="flex items-center gap-1.5 cursor-pointer text-slate-800 dark:text-slate-200">
               <input
                 type="radio"
                 name="importOption"
                 checked={importOption === 'append'}
                 onChange={() => setImportOption('append')}
-                className="text-[#3B7A75] focus:ring-0"
+                className="accent-sky-600"
               />
               <span className="font-medium">Append to Current Table</span>
             </label>
@@ -467,8 +481,8 @@ Tariqul Islam	142	03:45:20	28	92.5	245000"
 
         {/* Notifications */}
         {errorMsg && (
-          <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-start gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600" />
+          <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800/70 text-rose-700 dark:text-rose-200 text-xs flex items-start gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600 dark:text-rose-400" />
             <div className="space-y-1">
               <p className="font-semibold">{errorMsg}</p>
             </div>
@@ -476,46 +490,46 @@ Tariqul Islam	142	03:45:20	28	92.5	245000"
         )}
 
         {successMsg && (
-          <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
+          <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/70 text-emerald-800 dark:text-emerald-200 text-xs flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
             <span className="font-medium">{successMsg}</span>
           </div>
         )}
 
         {/* Live Parsed Preview Table */}
         {(previewStationed || previewVirtual) && (
-          <div className="space-y-2 border border-[#E2E8F0] rounded-xl p-3 bg-[#F6F7F9]">
-            <div className="flex items-center justify-between text-xs font-bold text-[#0F172A] pb-1 border-b border-[#E2E8F0]">
-              <span className="flex items-center gap-1.5 text-[#3B7A75]">
+          <div className="space-y-2 border border-slate-200 dark:border-slate-700 rounded-xl p-3 bg-slate-50 dark:bg-slate-800/50">
+            <div className="flex items-center justify-between text-xs font-bold text-slate-900 dark:text-white pb-1 border-b border-slate-200 dark:border-slate-700">
+              <span className="flex items-center gap-1.5 text-sky-700 dark:text-sky-400">
                 <Eye className="w-3.5 h-3.5" />
                 <span>Parsed Data Preview ({previewStationed ? 'Stationed Team' : 'Virtual Team'})</span>
               </span>
-              <span className="text-[10px] text-[#64748B]">
+              <span className="text-[10px] text-slate-500 dark:text-slate-400">
                 {previewStationed ? `${previewStationed.length} rows` : `${previewVirtual?.length} rows`}
               </span>
             </div>
 
             <div className="max-h-40 overflow-y-auto space-y-1">
               {previewStationed && previewStationed.map((s, idx) => (
-                <div key={idx} className="flex items-center justify-between text-[11px] bg-white p-2 rounded border border-[#E2E8F0] text-slate-700">
-                  <span className="font-bold text-[#0F172A]">{s.advisorName}</span>
-                  <div className="flex items-center gap-3 text-[#64748B]">
-                    <span>Reach: <strong className="text-[#0F172A]">{s.avgReach}</strong></span>
-                    <span>Talktime: <strong className="text-[#0F172A]">{s.avgTalktime}</strong></span>
-                    <span>Sales: <strong className="text-emerald-700">৳{s.finalSalesData.toLocaleString()}</strong></span>
-                    <span>KPI: <strong className="text-[#3B7A75]">{formatKpiDisplay(s.totalKpiScore)} ({s.kpiGrade})</strong></span>
+                <div key={idx} className="flex items-center justify-between text-[11px] bg-white dark:bg-slate-900 p-2 rounded border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300">
+                  <span className="font-bold text-slate-900 dark:text-white">{s.advisorName}</span>
+                  <div className="flex items-center gap-3 text-slate-500 dark:text-slate-400">
+                    <span>Reach: <strong className="text-slate-900 dark:text-white">{s.avgReach}</strong></span>
+                    <span>Talktime: <strong className="text-slate-900 dark:text-white">{s.avgTalktime}</strong></span>
+                    <span>Sales: <strong className="text-emerald-700 dark:text-emerald-400">৳{s.finalSalesData.toLocaleString()}</strong></span>
+                    <span>KPI: <strong className="text-sky-700 dark:text-sky-400">{formatKpiDisplay(s.totalKpiScore)} ({s.kpiGrade})</strong></span>
                   </div>
                 </div>
               ))}
 
               {previewVirtual && previewVirtual.map((v, idx) => (
-                <div key={idx} className="flex items-center justify-between text-[11px] bg-white p-2 rounded border border-[#E2E8F0] text-slate-700">
-                  <span className="font-bold text-[#0F172A]">{v.advisorName}</span>
-                  <div className="flex items-center gap-3 text-[#64748B]">
-                    <span>Reach: <strong className="text-[#0F172A]">{v.reachCall}</strong></span>
-                    <span>Sales: <strong className="text-emerald-700">৳{v.finalSales.toLocaleString()}</strong></span>
-                    <span>Salary: <strong className="text-amber-800">৳{v.totalSalary.toLocaleString()}</strong></span>
-                    <span>KPI: <strong className="text-[#3B7A75]">{formatKpiDisplay(v.overallKpi)}</strong></span>
+                <div key={idx} className="flex items-center justify-between text-[11px] bg-white dark:bg-slate-900 p-2 rounded border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300">
+                  <span className="font-bold text-slate-900 dark:text-white">{v.advisorName}</span>
+                  <div className="flex items-center gap-3 text-slate-500 dark:text-slate-400">
+                    <span>Reach: <strong className="text-slate-900 dark:text-white">{v.reachCall}</strong></span>
+                    <span>Sales: <strong className="text-emerald-700 dark:text-emerald-400">৳{v.finalSales.toLocaleString()}</strong></span>
+                    <span>Salary: <strong className="text-amber-700 dark:text-amber-400">৳{v.totalSalary.toLocaleString()}</strong></span>
+                    <span>KPI: <strong className="text-sky-700 dark:text-sky-400">{formatKpiDisplay(v.overallKpi)}</strong></span>
                   </div>
                 </div>
               ))}
@@ -527,7 +541,7 @@ Tariqul Islam	142	03:45:20	28	92.5	245000"
         <div className="flex justify-between items-center pt-2">
           <button
             onClick={onClose}
-            className="bg-[#F6F7F9] hover:bg-slate-200 text-slate-700 border border-[#E2E8F0] font-semibold px-4 py-2 rounded-xl text-xs cursor-pointer"
+            className="bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 font-semibold px-4 py-2 rounded-xl text-xs cursor-pointer"
           >
             Cancel
           </button>

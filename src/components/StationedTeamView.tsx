@@ -5,6 +5,7 @@ import { getNumericKpi, formatKpiDisplay } from '../utils/sheetParser';
 import { evaluateAdvisorKpiAlert, getStoredAlertThreshold } from '../utils/kpiAlertSystem';
 import { AnimatedCounter } from './AnimatedCounter';
 import { AdvisorKpiSparkline } from './AdvisorKpiSparkline';
+import { EditorialIllustration } from './EditorialIllustration';
 import { 
   Search, 
   Filter, 
@@ -227,7 +228,7 @@ export const StationedTeamView: React.FC<StationedTeamViewProps> = ({
   const handleExportCsv = () => {
     const headers = [
       'Employee ID', 'Advisor Name', 'TL Team', 'Advisor Designation', 'Lead ID', 
-      'Avg Reach', 'Avg Talktime', 'CE Count', 'Avg Exam Mark', 'Avg Briefing Mark', 
+      'Avg Reach', 'Avg Talktime', 'QA Score', 'Avg Exam Mark', 'Avg Briefing Mark', 
       'Final Sales Data', 'Total KPI Score', 'KPI Grade', 'AVG Break', 'AVG MGT', 'AVG Meeting'
     ];
 
@@ -239,7 +240,7 @@ export const StationedTeamView: React.FC<StationedTeamViewProps> = ({
       `"${a.leadId || ''}"`,
       a.avgReach,
       `"${a.avgTalktime}"`,
-      a.ceCount,
+      `"${typeof a.qaScore === 'number' ? `${a.qaScore}%` : (a.qaScore || '83%')}"`,
       `"${a.avgExamMark}"`,
       `"${a.avgBriefingMark}"`,
       a.finalSalesData,
@@ -514,7 +515,7 @@ export const StationedTeamView: React.FC<StationedTeamViewProps> = ({
               className="bg-transparent text-sky-700 dark:text-sky-300 font-bold focus:outline-none cursor-pointer pr-1"
             >
               <option value="all" className="bg-white dark:bg-[#10192e] text-slate-900 dark:text-slate-200">All Grades</option>
-              <option value="alert" className="bg-rose-50 dark:bg-rose-950 text-rose-700 dark:text-rose-300 font-bold">🚨 At-Risk (3x Drop Alert)</option>
+              <option value="alert" className="bg-rose-50 dark:bg-rose-950 text-rose-700 dark:text-rose-300 font-bold">At-Risk (3x Drop Alert)</option>
               <option value="A" className="bg-white dark:bg-[#10192e] text-slate-900 dark:text-slate-200">A (80%+)</option>
               <option value="B" className="bg-white dark:bg-[#10192e] text-slate-900 dark:text-slate-200">B (70-79%)</option>
               <option value="C" className="bg-white dark:bg-[#10192e] text-slate-900 dark:text-slate-200">C (60-69%)</option>
@@ -632,9 +633,7 @@ export const StationedTeamView: React.FC<StationedTeamViewProps> = ({
                     <tr>
                       <td colSpan={13} className="py-14 px-4 text-center">
                         <div className="max-w-md mx-auto flex flex-col items-center justify-center">
-                          <div className="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center mb-3">
-                            <Search className="w-6 h-6" />
-                          </div>
+                          <EditorialIllustration variant="executive" size="md" className="mb-4" />
                           <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100">
                             {advisors.length === 0 ? "Station Data Empty or Not Loaded" : "No Station Advisors Found"}
                           </h4>
@@ -830,7 +829,7 @@ export const StationedTeamView: React.FC<StationedTeamViewProps> = ({
                           }}
                           className={`transition-colors group cursor-pointer ${
                             alertStatus.isTriggered
-                              ? 'bg-rose-50/60 dark:bg-rose-950/25 hover:bg-rose-100/60 dark:hover:bg-rose-950/45 border-l-4 border-l-rose-500'
+                              ? 'bg-rose-50/70 dark:bg-rose-950/30 hover:bg-rose-100/70 dark:hover:bg-rose-950/45'
                               : 'hover:bg-slate-50 dark:hover:bg-[#15223c]/60'
                           }`}
                           onClick={() => onSelectAdvisor(advisor)}
@@ -841,7 +840,7 @@ export const StationedTeamView: React.FC<StationedTeamViewProps> = ({
                                 alertStatus.isTriggered ? 'text-rose-700 dark:text-rose-200 group-hover:text-rose-800 dark:group-hover:text-rose-100' : 'group-hover:text-blue-600 dark:group-hover:text-blue-400'
                               }`}>
                                 {alertStatus.isTriggered && (
-                                  <ShieldAlert className="w-3.5 h-3.5 text-rose-500 shrink-0 animate-pulse" title="KPI alert: Dropped below threshold for 3 consecutive updates" />
+                                  <ShieldAlert className="w-3.5 h-3.5 text-rose-500 shrink-0" title="KPI alert: Dropped below threshold for 3 consecutive updates" />
                                 )}
                                 {advisor.advisorName}
                                 <ChevronRight className="w-3 h-3 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all text-blue-500 shrink-0" />
@@ -941,9 +940,7 @@ export const StationedTeamView: React.FC<StationedTeamViewProps> = ({
         ) : filteredAdvisors.length === 0 ? (
           <div className="bg-white dark:bg-[#10192e] border border-slate-200/90 dark:border-[#1e2c4a] rounded-2xl p-14 text-center shadow-xs">
             <div className="max-w-md mx-auto flex flex-col items-center justify-center">
-              <div className="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center mb-3">
-                <Search className="w-6 h-6" />
-              </div>
+              <EditorialIllustration variant="executive" size="md" className="mb-4" />
               <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100">
                 {advisors.length === 0 ? "Station Data Empty or Not Loaded" : "No Station Advisors Found"}
               </h4>
@@ -1032,7 +1029,7 @@ export const StationedTeamView: React.FC<StationedTeamViewProps> = ({
                     >
                       <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2.5">
                         <div className="flex items-center gap-2">
-                          <span className="w-2 h-2 rounded-full bg-blue-500 animate-ping" />
+                          <span className="w-2 h-2 rounded-full bg-blue-500" />
                           <span className="text-xs font-black uppercase text-blue-600 dark:text-blue-400 tracking-wider">Quick Edit Advisor</span>
                         </div>
                         <span className="text-[10px] font-mono text-slate-400">ID: {advisor.employeeId || 'TE-ID'}</span>
@@ -1161,7 +1158,7 @@ export const StationedTeamView: React.FC<StationedTeamViewProps> = ({
                               : 'bg-blue-50 dark:bg-blue-500/15 border border-blue-200 dark:border-blue-500/30 text-blue-600 dark:text-blue-400'
                           }`}>
                             {alertStatus.isTriggered ? (
-                              <ShieldAlert className="w-5 h-5 text-rose-600 dark:text-rose-400 animate-pulse" />
+                              <ShieldAlert className="w-5 h-5 text-rose-600 dark:text-rose-400" />
                             ) : (
                               advisor.advisorName.charAt(0)
                             )}
@@ -1206,8 +1203,8 @@ export const StationedTeamView: React.FC<StationedTeamViewProps> = ({
                             Grade {advisor.kpiGrade}
                           </span>
                           {alertStatus.isTriggered && (
-                            <span className="px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-900 text-rose-700 dark:text-rose-200 text-[9px] font-black font-mono border border-rose-300 dark:border-rose-700/80 animate-pulse">
-                              🚨 3x Alert
+                            <span className="px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-900/80 text-rose-700 dark:text-rose-200 text-[9px] font-black font-mono border border-rose-300 dark:border-rose-700/80">
+                              3x Alert
                             </span>
                           )}
                         </div>

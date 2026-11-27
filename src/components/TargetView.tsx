@@ -11,11 +11,12 @@ import {
   Check,
   X,
   ChevronRight,
-  PhoneCall
+  RotateCcw
 } from 'lucide-react';
 import { StationedAdvisor, VirtualAdvisor } from '../types';
 import { AnimatedCounter } from './AnimatedCounter';
 import { MonthlyTargetPlanner } from './MonthlyTargetPlanner';
+import { EditorialIllustration } from './EditorialIllustration';
 
 interface TargetViewProps {
   stationedAdvisors: StationedAdvisor[];
@@ -258,15 +259,15 @@ export const TargetView: React.FC<TargetViewProps> = ({
     setEditingCallsValue(String(row.callTarget));
   };
 
-  const cancelEditing = (e: React.MouseEvent) => {
-    e.stopPropagation();
+  const cancelEditing = (e?: React.SyntheticEvent) => {
+    e?.stopPropagation();
     setEditingId(null);
     setEditingSalesValue('');
     setEditingCallsValue('');
   };
 
-  const saveEditing = (row: UnifiedTargetRow, e: React.MouseEvent) => {
-    e.stopPropagation();
+  const saveEditing = (row: UnifiedTargetRow, e?: React.SyntheticEvent) => {
+    e?.stopPropagation();
     const numericSales = Math.max(0, Math.round(Number(editingSalesValue.replace(/[^0-9.]/g, '')) || 0));
     const numericCalls = Math.max(0, Math.round(Number(editingCallsValue.replace(/[^0-9.]/g, '')) || 0));
     if (row.division === 'stationed') {
@@ -293,6 +294,16 @@ export const TargetView: React.FC<TargetViewProps> = ({
     }
   };
 
+  const handleInlineEditKeyDown = (row: UnifiedTargetRow, e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      saveEditing(row, e);
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      cancelEditing(e);
+    }
+  };
+
   return (
     <div className="space-y-8 sm:space-y-10">
       {/* Top Executive Target Hero Card */}
@@ -303,20 +314,27 @@ export const TargetView: React.FC<TargetViewProps> = ({
         className="bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-6 sm:p-8 shadow-xs"
       >
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
-              <span className="uppercase tracking-wider text-sky-600 dark:text-sky-400 font-bold">Quota & Revenue Pacing</span>
-              <span aria-hidden="true">·</span>
-              <span>{filteredRows.length} Advisors</span>
-              <span aria-hidden="true">·</span>
-              <span>{summary.withTargetCount} Assigned Targets</span>
+          <div className="flex items-center gap-4 sm:gap-5 min-w-0">
+            <EditorialIllustration
+              variant="target"
+              size="sm"
+              className="hidden sm:block shrink-0"
+            />
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                <span className="uppercase tracking-wider text-sky-600 dark:text-sky-400 font-bold">Quota & Revenue Pacing</span>
+                <span aria-hidden="true">·</span>
+                <span>{filteredRows.length} Advisors</span>
+                <span aria-hidden="true">·</span>
+                <span>{summary.withTargetCount} Assigned Targets</span>
+              </div>
+              <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight mt-1">
+                Advisor Sales Target & Attainment
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-2xl">
+                Track individual monthly sales quotas, MTD revenue attainment, remaining quota gaps, and sub-team pacing. Click any target amount to adjust inline.
+              </p>
             </div>
-            <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight mt-1">
-              Advisor Sales Target & Attainment
-            </h2>
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-2xl">
-              Track individual monthly sales quotas, MTD revenue attainment, remaining quota gaps, and sub-team pacing. Click any target amount to adjust inline.
-            </p>
           </div>
 
           {/* Interactive Division Segmented Control */}
@@ -487,6 +505,9 @@ export const TargetView: React.FC<TargetViewProps> = ({
             : 'text-rose-600 dark:text-rose-400';
 
         const mainTeamLabel = activeAdvisor.division === 'stationed' ? 'Station Team' : 'Virtual Team';
+        const advisorFirstName = activeAdvisor.advisorName.split(' ')[0];
+        const mainTeamSharePct = mainTeamSalesAchieved > 0 ? (activeAdvisor.achievedSales / mainTeamSalesAchieved) * 100 : 0;
+        const subTeamSharePct = subTeamSalesAchieved > 0 ? (activeAdvisor.achievedSales / subTeamSalesAchieved) * 100 : 0;
 
         return (
           <section className="bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-6 sm:p-8 shadow-xs">
@@ -521,6 +542,7 @@ export const TargetView: React.FC<TargetViewProps> = ({
                         onClick={() => {
                           setSpotlightDivision(div);
                           setSpotlightSubTeam('all');
+                          setSpotlightAdvisorId('');
                         }}
                         className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                           active
@@ -537,7 +559,10 @@ export const TargetView: React.FC<TargetViewProps> = ({
                 {/* Sub-Team Filter */}
                 <select
                   value={spotlightSubTeam}
-                  onChange={(e) => setSpotlightSubTeam(e.target.value)}
+                  onChange={(e) => {
+                    setSpotlightSubTeam(e.target.value);
+                    setSpotlightAdvisorId('');
+                  }}
                   aria-label="Filter Advisor by Sub-Team"
                   className="px-3 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:border-sky-500"
                 >
@@ -683,12 +708,16 @@ export const TargetView: React.FC<TargetViewProps> = ({
                   />
                 </div>
 
-                <div className="flex items-center justify-between text-xs font-mono text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-200/70 dark:border-slate-700/70">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-200/70 dark:border-slate-700/70">
                   <span>
-                    Calls: <strong className="text-slate-700 dark:text-slate-200">{mainTeamCallAchieved.toLocaleString()}</strong> / {mainTeamCallTarget.toLocaleString()}
+                    Calls: <strong className="text-slate-700 dark:text-slate-200">{mainTeamCallAchieved.toLocaleString()}</strong> / {mainTeamCallTarget.toLocaleString()}{' '}
+                    <span className={`font-bold ${getTextColor(mainTeamCallPct)}`}>
+                      ({mainTeamCallTarget > 0 ? `${mainTeamCallPct.toFixed(0)}%` : '—'})
+                    </span>
                   </span>
-                  <span className={`font-bold ${getTextColor(mainTeamCallPct)}`}>
-                    {mainTeamCallTarget > 0 ? `${mainTeamCallPct.toFixed(0)}% calls` : '—'}
+                  <span>
+                    {advisorFirstName}&apos;s Share:{' '}
+                    <strong className="text-sky-600 dark:text-sky-400">{mainTeamSharePct.toFixed(1)}%</strong>
                   </span>
                 </div>
               </div>
@@ -725,12 +754,16 @@ export const TargetView: React.FC<TargetViewProps> = ({
                   />
                 </div>
 
-                <div className="flex items-center justify-between text-xs font-mono text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-200/70 dark:border-slate-700/70">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-200/70 dark:border-slate-700/70">
                   <span>
-                    Calls: <strong className="text-slate-700 dark:text-slate-200">{subTeamCallAchieved.toLocaleString()}</strong> / {subTeamCallTarget.toLocaleString()}
+                    Calls: <strong className="text-slate-700 dark:text-slate-200">{subTeamCallAchieved.toLocaleString()}</strong> / {subTeamCallTarget.toLocaleString()}{' '}
+                    <span className={`font-bold ${getTextColor(subTeamCallPct)}`}>
+                      ({subTeamCallTarget > 0 ? `${subTeamCallPct.toFixed(0)}%` : '—'})
+                    </span>
                   </span>
-                  <span className={`font-bold ${getTextColor(subTeamCallPct)}`}>
-                    {subTeamCallTarget > 0 ? `${subTeamCallPct.toFixed(0)}% calls` : '—'}
+                  <span>
+                    {advisorFirstName}&apos;s Share:{' '}
+                    <strong className="text-sky-600 dark:text-sky-400">{subTeamSharePct.toFixed(1)}%</strong>
                   </span>
                 </div>
               </div>
@@ -1066,6 +1099,7 @@ export const TargetView: React.FC<TargetViewProps> = ({
                             type="number"
                             value={editingSalesValue}
                             onChange={(e) => setEditingSalesValue(e.target.value)}
+                            onKeyDown={(e) => handleInlineEditKeyDown(row, e)}
                             aria-label="Edit Sales Target"
                             className="w-28 px-2.5 py-1 text-xs font-mono bg-white dark:bg-slate-950 border border-sky-500 rounded-lg text-slate-900 dark:text-white focus:outline-none"
                             autoFocus
@@ -1077,7 +1111,8 @@ export const TargetView: React.FC<TargetViewProps> = ({
                           <button
                             type="button"
                             onClick={(e) => startEditing(row, e)}
-                            className="opacity-0 group-hover:opacity-100 p-1 rounded-md hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-opacity cursor-pointer"
+                            aria-label={`Edit targets for ${row.advisorName}`}
+                            className="opacity-70 sm:opacity-45 group-hover:opacity-100 focus-visible:opacity-100 p-1 rounded-md hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-opacity cursor-pointer"
                             title="Edit Sales & Call Targets"
                           >
                             <Edit2 className="w-3.5 h-3.5" />
@@ -1102,6 +1137,7 @@ export const TargetView: React.FC<TargetViewProps> = ({
                             type="number"
                             value={editingCallsValue}
                             onChange={(e) => setEditingCallsValue(e.target.value)}
+                            onKeyDown={(e) => handleInlineEditKeyDown(row, e)}
                             aria-label="Edit Call Target"
                             className="w-20 px-2 py-1 text-xs font-mono bg-white dark:bg-slate-950 border border-sky-500 rounded-lg text-slate-900 dark:text-white focus:outline-none"
                           />
@@ -1109,7 +1145,7 @@ export const TargetView: React.FC<TargetViewProps> = ({
                             type="button"
                             onClick={(e) => saveEditing(row, e)}
                             className="p-1.5 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 cursor-pointer"
-                            title="Save Targets"
+                            title="Save Targets (Enter)"
                           >
                             <Check className="w-3.5 h-3.5" />
                           </button>
@@ -1117,7 +1153,7 @@ export const TargetView: React.FC<TargetViewProps> = ({
                             type="button"
                             onClick={cancelEditing}
                             className="p-1.5 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-300 cursor-pointer"
-                            title="Cancel"
+                            title="Cancel (Esc)"
                           >
                             <X className="w-3.5 h-3.5" />
                           </button>
@@ -1189,7 +1225,21 @@ export const TargetView: React.FC<TargetViewProps> = ({
               {filteredRows.length === 0 && (
                 <tr>
                   <td colSpan={8} className="py-12 text-center text-sm text-slate-500 dark:text-slate-400">
-                    No advisors match the selected target filters.
+                    <div className="flex flex-col items-center gap-3">
+                      <p>No advisors match the selected target filters.</p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSearchQuery('');
+                          setDivisionFilter('all');
+                          setSubTeamFilter('all');
+                        }}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        <span>Clear All Filters</span>
+                      </button>
+                    </div>
                   </td>
                 </tr>
               )}

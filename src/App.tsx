@@ -33,11 +33,14 @@ import { CommandPaletteModal } from './components/CommandPaletteModal';
 import { Toast, ToastData } from './components/Toast';
 import { SyncErrorAlert } from './components/SyncErrorAlert';
 import { useAutoRefresh } from './hooks/useAutoRefresh';
-import { ThreeBackground, ThreeBgStyle, ThreeBgIntensity } from './components/ThreeBackground';
+import { ThreeBackground, ThreeBgStyle, ThreeBgIntensity, ThreeBgPalette } from './components/ThreeBackground';
 import { ThreeBgModal } from './components/ThreeBgModal';
 import { ThreeBgWidget } from './components/ThreeBgWidget';
 import { CallPitchModal } from './components/CallPitchModal';
 import { TargetView } from './components/TargetView';
+
+export type ThemeMode = 'light' | 'dark' | 'system';
+export type ThemePalette = ThreeBgPalette;
 
 const TAB_KEYS = ['overview', 'target', 'stationed', 'virtual', 'call_records', 'tasks', 'time', 'ai_report'] as const;
 type NavigationTab = (typeof TAB_KEYS)[number];
@@ -117,8 +120,8 @@ export default function App() {
     });
   }, []);
 
-  // User Selected Theme State ('dark' | 'light') - dark is default color
-  const [theme, setTheme] = useState<'dark' | 'light'>(() => {
+  // User Selected Theme Mode ('light' | 'dark' | 'system') & Palette ('ocean' | 'indigo' | 'emerald' | 'slate')
+  const [themeMode, setThemeMode] = useState<ThemeMode>(() => {
     const initialized = localStorage.getItem('kaizen_theme_default_v5');
     if (!initialized) {
       localStorage.setItem('kaizen_theme_default_v5', 'true');
@@ -126,28 +129,66 @@ export default function App() {
       return 'dark';
     }
     const saved = localStorage.getItem('kaizen_theme');
-    return saved === 'light' ? 'light' : 'dark';
+    if (saved === 'light' || saved === 'dark' || saved === 'system') return saved;
+    return 'dark';
   });
 
+  const [themePalette, setThemePalette] = useState<ThemePalette>(() => {
+    const saved = localStorage.getItem('kaizen_theme_palette');
+    if (saved === 'ocean' || saved === 'indigo' || saved === 'emerald' || saved === 'slate') return saved;
+    return 'ocean';
+  });
+
+  const [systemPrefersDark, setSystemPrefersDark] = useState<boolean>(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return true;
+    return window.matchMedia('(prefers-color-scheme: dark)').matches;
+  });
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+    const handleChange = (e: MediaQueryListEvent) => setSystemPrefersDark(e.matches);
+    mediaQuery.addEventListener('change', handleChange);
+    return () => mediaQuery.removeEventListener('change', handleChange);
+  }, []);
+
+  const resolvedTheme: 'light' | 'dark' =
+    themeMode === 'system' ? (systemPrefersDark ? 'dark' : 'light') : themeMode;
+
+  const handleSelectThemeMode = useCallback((mode: ThemeMode) => {
+    setThemeMode(mode);
+    localStorage.setItem('kaizen_theme', mode);
+  }, []);
+
+  const handleSelectThemePalette = useCallback((palette: ThemePalette) => {
+    setThemePalette(palette);
+    localStorage.setItem('kaizen_theme_palette', palette);
+  }, []);
+
   const handleToggleTheme = useCallback(() => {
-    setTheme(prev => {
-      const next = prev === 'dark' ? 'light' : 'dark';
+    setThemeMode((prev) => {
+      const currentResolved = prev === 'system' ? (systemPrefersDark ? 'dark' : 'light') : prev;
+      const next: ThemeMode = currentResolved === 'dark' ? 'light' : 'dark';
       localStorage.setItem('kaizen_theme', next);
       return next;
     });
-  }, []);
+  }, [systemPrefersDark]);
 
   useEffect(() => {
-    if (theme === 'light') {
-      document.documentElement.classList.add('light');
-      document.documentElement.classList.remove('dark');
-      document.documentElement.classList.remove('light-theme');
+    const root = document.documentElement;
+    if (resolvedTheme === 'light') {
+      root.classList.add('light');
+      root.classList.remove('dark');
+      root.classList.remove('light-theme');
+      root.style.colorScheme = 'light';
     } else {
-      document.documentElement.classList.remove('light');
-      document.documentElement.classList.add('dark');
-      document.documentElement.classList.remove('light-theme');
+      root.classList.remove('light');
+      root.classList.add('dark');
+      root.classList.remove('light-theme');
+      root.style.colorScheme = 'dark';
     }
-  }, [theme]);
+    root.setAttribute('data-palette', themePalette);
+  }, [resolvedTheme, themePalette]);
 
   // Persistent State with LocalStorage & Automatic Migration to fresh synced data
   const [stationedAdvisors, setStationedAdvisors] = useState<StationedAdvisor[]>(() => {
@@ -577,13 +618,14 @@ export default function App() {
   const avgKpi = totalAdvisorCount > 0 ? ((avgStationedKpi * stationedAdvisors.length) + (avgVirtualKpi * virtualAdvisors.length)) / totalAdvisorCount : 0;
 
   return (
-    <div className="relative min-h-screen font-sans bg-[#F0F9FF]/85 dark:bg-[#0B132B] text-slate-900 dark:text-slate-100 selection:bg-sky-200 selection:text-sky-900 transition-colors duration-200 overflow-x-hidden">
+    <div className="relative min-h-screen font-sans bg-transparent text-slate-900 dark:text-slate-100 selection:bg-[var(--brand-soft-bg)] selection:text-slate-900 dark:selection:text-white transition-colors duration-200 overflow-x-hidden">
       {/* 3D WebGL Background Simulation Canvas Layer */}
       <ThreeBackground
         style={threeBgStyle}
         intensity={threeBgIntensity}
         speed={threeBgSpeed}
-        theme={theme}
+        theme={resolvedTheme}
+        palette={themePalette}
         interactive={threeBgInteractive}
         enabled={threeBgEnabled}
       />
@@ -595,7 +637,11 @@ export default function App() {
           activeTab={activeTab}
           setActiveTab={setActiveTab}
           teamLeaderName={teamLeaderName}
-          theme={theme}
+          theme={resolvedTheme}
+          themeMode={themeMode}
+          themePalette={themePalette}
+          onSelectThemeMode={handleSelectThemeMode}
+          onSelectThemePalette={handleSelectThemePalette}
           onToggleTheme={handleToggleTheme}
           onOpenSheetSync={() => setIsSheetSyncOpen(true)}
           onOpenAddModal={() => setIsAddModalOpen(true)}
@@ -747,15 +793,16 @@ export default function App() {
         </div>
 
         {/* Clean Executive Footer */}
-        <footer className="flex flex-col sm:flex-row justify-between items-center text-xs text-slate-500 dark:text-slate-400 font-medium bg-white/95 dark:bg-[#1C2541]/95 px-6 py-3.5 rounded-xl border border-sky-200/80 dark:border-slate-700/80 shadow-2xs backdrop-blur-md mt-10 gap-2">
-          <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
-            <span className="text-slate-700 dark:text-slate-300 font-semibold">Real-time sync active</span>
-            <span className="text-slate-300 dark:text-slate-600">·</span>
-            <span>All systems updated</span>
+        <footer className="flex flex-col sm:flex-row justify-between items-center text-xs text-slate-500 dark:text-slate-400 font-medium bg-white/90 dark:bg-slate-900/90 px-6 py-4 rounded-xl border border-slate-200/80 dark:border-slate-800 mt-12 gap-2">
+          <div>
+            10 Minute School <span aria-hidden="true">·</span> Team Kaizen Operations
           </div>
-          <div>Team Lead: <span className="text-slate-900 dark:text-slate-100 font-bold">{teamLeaderName}</span></div>
-          <div className="text-slate-500 dark:text-slate-400">10 Minute School · Operations & Performance Dashboard</div>
+          <div>
+            Team Lead: <span className="text-slate-900 dark:text-slate-100 font-semibold">{teamLeaderName}</span>
+          </div>
+          <div className="font-mono text-[11px] text-slate-400 dark:text-slate-500">
+            Press ⌘K to search or 1–8 to switch views
+          </div>
         </footer>
       </main>
       </div>

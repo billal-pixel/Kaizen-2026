@@ -42,19 +42,19 @@ export const KpiAlertBanner: React.FC<KpiAlertBannerProps> = ({
 
   if (alerts.length === 0 && !isConfigOpen) {
     return (
-      <div className={`bg-slate-900/60 border border-slate-800/80 rounded-2xl p-3 sm:p-4 flex items-center justify-between gap-3 ${className}`}>
+      <div className={`bg-white/95 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800/80 rounded-2xl p-3 sm:p-4 flex items-center justify-between gap-3 shadow-xs ${className}`}>
         <div className="flex items-center gap-2.5">
-          <div className="p-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400">
+          <div className="p-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-600 dark:bg-emerald-500/10 dark:border-emerald-500/30 dark:text-emerald-400">
             <CheckCircle2 className="w-4 h-4" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-black text-slate-200">All Advisors Performing Above Threshold</span>
-              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 font-mono">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-xs font-black text-slate-900 dark:text-slate-200">All Advisors Performing Above Threshold</span>
+              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400 font-mono">
                 Threshold: {currentThreshold}% (3 consecutive updates)
               </span>
             </div>
-            <p className="text-[11px] text-slate-400">No advisors currently have 3 consecutive updates below the alert threshold.</p>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">No advisors currently have 3 consecutive updates below the alert threshold.</p>
           </div>
         </div>
 
@@ -64,9 +64,9 @@ export const KpiAlertBanner: React.FC<KpiAlertBannerProps> = ({
             setTempThreshold(currentThreshold);
             setIsConfigOpen(true);
           }}
-          className="flex items-center gap-1.5 text-xs font-bold text-slate-400 hover:text-slate-200 bg-slate-800/80 hover:bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-700/60 transition-colors cursor-pointer shrink-0"
+          className="flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-slate-900 bg-slate-50 hover:bg-slate-100 border border-slate-200 dark:text-slate-400 dark:hover:text-slate-200 dark:bg-slate-800/80 dark:hover:bg-slate-800 dark:border-slate-700/60 px-3 py-1.5 rounded-lg transition-colors cursor-pointer shrink-0"
         >
-          <Sliders className="w-3.5 h-3.5 text-slate-400" />
+          <Sliders className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
           <span>Configure Alerts</span>
         </button>
       </div>
@@ -79,17 +79,14 @@ export const KpiAlertBanner: React.FC<KpiAlertBannerProps> = ({
         <button
           type="button"
           onClick={() => setIsDismissed(false)}
-          className="inline-flex items-center gap-1.5 text-xs font-bold text-rose-400 bg-rose-950/60 hover:bg-rose-900/60 border border-rose-800/60 px-3 py-1 rounded-lg transition-all cursor-pointer shadow-xs"
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 dark:text-rose-400 dark:bg-rose-950/60 dark:hover:bg-rose-900/60 dark:border-rose-800/60 px-3 py-1 rounded-lg transition-all cursor-pointer shadow-xs"
         >
-          <BellRing className="w-3.5 h-3.5 animate-bounce" />
+          <BellRing className="w-3.5 h-3.5" />
           <span>Show KPI Alerts ({alerts.length})</span>
         </button>
       </div>
     );
   }
-
-  const stationedAlerts = alerts.filter((a) => a.teamType === 'stationed');
-  const virtualAlerts = alerts.filter((a) => a.teamType === 'virtual');
 
   const handleSaveThreshold = (val: number) => {
     setStoredAlertThreshold(val);
@@ -98,36 +95,32 @@ export const KpiAlertBanner: React.FC<KpiAlertBannerProps> = ({
   };
 
   return (
-    <div className={`relative bg-gradient-to-r from-rose-950/90 via-rose-950/80 to-slate-950/95 border-2 border-rose-600/70 dark:border-rose-500/80 rounded-2xl p-4 sm:p-5 shadow-xl shadow-rose-950/30 overflow-hidden transition-all ${className}`}>
-      {/* Background Animated Pulse Glow */}
-      <div className="absolute -top-12 -left-12 w-48 h-48 bg-rose-500/15 rounded-full blur-3xl pointer-events-none animate-pulse" />
-      <div className="absolute -bottom-12 -right-12 w-48 h-48 bg-rose-600/10 rounded-full blur-3xl pointer-events-none" />
+    <div className={`relative bg-gradient-to-r from-rose-50/95 via-white to-rose-50/75 dark:from-rose-950/90 dark:via-rose-950/80 dark:to-slate-950/95 border border-rose-200 dark:border-rose-500/80 rounded-2xl p-4 sm:p-5 shadow-sm dark:shadow-lg dark:shadow-rose-950/25 overflow-hidden transition-all ${className}`}>
+      {/* Subtle Ambient Accent Glow */}
+      <div className="absolute -top-12 -left-12 w-48 h-48 bg-rose-500/10 dark:bg-rose-500/15 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute -bottom-12 -right-12 w-48 h-48 bg-rose-600/5 dark:bg-rose-600/10 rounded-full blur-3xl pointer-events-none" />
 
       <div className="relative z-10 flex flex-col gap-3.5">
         {/* Header Bar */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-rose-800/50">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-rose-200/80 dark:border-rose-800/50">
           <div className="flex items-start sm:items-center gap-3">
-            <div className="p-2.5 bg-rose-500/20 border border-rose-500/40 text-rose-400 rounded-xl shadow-inner shrink-0 relative">
-              <ShieldAlert className="w-5 h-5 text-rose-400 animate-pulse" />
-              <span className="absolute -top-1 -right-1 flex h-2.5 w-2.5">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-rose-500" />
-              </span>
+            <div className="p-2.5 bg-rose-100 border border-rose-200 text-rose-600 dark:bg-rose-500/20 dark:border-rose-500/40 dark:text-rose-400 rounded-xl shrink-0 relative">
+              <ShieldAlert className="w-5 h-5" />
             </div>
 
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="font-black text-rose-100 text-sm sm:text-base tracking-tight flex items-center gap-1.5">
+                <h3 className="font-black text-rose-950 dark:text-rose-100 text-sm sm:text-base tracking-tight flex items-center gap-1.5">
                   Automated Performance Alert
                 </h3>
-                <span className="px-2 py-0.5 rounded-md bg-rose-900/90 text-rose-200 border border-rose-700/80 text-[10px] font-mono font-black">
+                <span className="px-2 py-0.5 rounded-md bg-rose-100 text-rose-800 border border-rose-300 dark:bg-rose-900/90 dark:text-rose-200 dark:border-rose-700/80 text-[10px] font-mono font-black">
                   {alerts.length} Advisor{alerts.length > 1 ? 's' : ''} Flagged
                 </span>
-                <span className="text-[11px] font-mono font-bold text-rose-300/80">
+                <span className="text-[11px] font-mono font-bold text-rose-700 dark:text-rose-300/80">
                   Threshold: &lt;{currentThreshold}% for 3 consecutive updates
                 </span>
               </div>
-              <p className="text-xs text-rose-200/90 mt-0.5">
+              <p className="text-xs text-rose-800/90 dark:text-rose-200/90 mt-0.5">
                 System detected 3 consecutive milestone updates below the benchmark threshold. Immediate management intervention recommended.
               </p>
             </div>
@@ -141,12 +134,12 @@ export const KpiAlertBanner: React.FC<KpiAlertBannerProps> = ({
               onClick={onToggleFilterAtRisk}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer ${
                 filterActive
-                  ? 'bg-rose-500 text-white shadow-md shadow-rose-500/40 border border-rose-400'
-                  : 'bg-rose-900/70 hover:bg-rose-800 text-rose-100 border border-rose-700/70'
+                  ? 'bg-rose-600 text-white shadow-md shadow-rose-500/30 border border-rose-500'
+                  : 'bg-rose-100 hover:bg-rose-200/80 text-rose-900 border border-rose-300 dark:bg-rose-900/70 dark:hover:bg-rose-800 dark:text-rose-100 dark:border-rose-700/70'
               }`}
               title="Toggle to show only alerted advisors across the dashboard"
             >
-              <AlertTriangle className="w-3.5 h-3.5 text-amber-300" />
+              <AlertTriangle className={`w-3.5 h-3.5 ${filterActive ? 'text-amber-200' : 'text-amber-600 dark:text-amber-300'}`} />
               <span>{filterActive ? 'Showing At-Risk (Active)' : 'Filter At-Risk Only'}</span>
             </button>
 
@@ -157,7 +150,7 @@ export const KpiAlertBanner: React.FC<KpiAlertBannerProps> = ({
                 setTempThreshold(currentThreshold);
                 setIsConfigOpen(!isConfigOpen);
               }}
-              className="p-1.5 rounded-xl bg-slate-900/80 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-700/80 transition-colors cursor-pointer"
+              className="p-1.5 rounded-xl bg-white hover:bg-slate-50 text-slate-600 hover:text-slate-900 border border-slate-200 dark:bg-slate-900/80 dark:hover:bg-slate-800 dark:text-slate-300 dark:hover:text-white dark:border-slate-700/80 transition-colors cursor-pointer"
               title="Configure Alert Threshold Settings"
             >
               <Sliders className="w-4 h-4" />
@@ -167,7 +160,7 @@ export const KpiAlertBanner: React.FC<KpiAlertBannerProps> = ({
             <button
               type="button"
               onClick={() => setIsDismissed(true)}
-              className="p-1.5 rounded-xl bg-slate-900/80 hover:bg-slate-800 text-slate-400 hover:text-slate-200 border border-slate-700/80 transition-colors cursor-pointer"
+              className="p-1.5 rounded-xl bg-white hover:bg-slate-50 text-slate-500 hover:text-slate-900 border border-slate-200 dark:bg-slate-900/80 dark:hover:bg-slate-800 dark:text-slate-400 dark:hover:text-slate-200 dark:border-slate-700/80 transition-colors cursor-pointer"
               title="Dismiss banner"
             >
               <X className="w-4 h-4" />
@@ -182,17 +175,17 @@ export const KpiAlertBanner: React.FC<KpiAlertBannerProps> = ({
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: 'auto' }}
               exit={{ opacity: 0, height: 0 }}
-              className="bg-slate-950/90 border border-rose-800/60 rounded-xl p-3.5 space-y-3"
+              className="bg-white/95 dark:bg-slate-950/90 border border-rose-200 dark:border-rose-800/60 rounded-xl p-3.5 space-y-3"
             >
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-slate-200">
-                  <Sliders className="w-3.5 h-3.5 text-rose-400" />
+                <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900 dark:text-slate-200">
+                  <Sliders className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />
                   <span>Alert Threshold Settings</span>
                 </div>
                 <button
                   type="button"
                   onClick={() => setIsConfigOpen(false)}
-                  className="text-slate-400 hover:text-slate-200 text-xs"
+                  className="text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200 text-xs cursor-pointer"
                 >
                   Close
                 </button>
@@ -200,7 +193,7 @@ export const KpiAlertBanner: React.FC<KpiAlertBannerProps> = ({
 
               <div className="flex flex-wrap items-center gap-3">
                 <div className="flex items-center gap-2">
-                  <span className="text-xs text-slate-300 font-medium">Trigger Alert when KPI &lt;</span>
+                  <span className="text-xs text-slate-600 dark:text-slate-300 font-medium">Trigger Alert when KPI &lt;</span>
                   <div className="flex items-center gap-1">
                     {[60, 65, 70, 75, 80].map((val) => (
                       <button
@@ -209,8 +202,8 @@ export const KpiAlertBanner: React.FC<KpiAlertBannerProps> = ({
                         onClick={() => handleSaveThreshold(val)}
                         className={`px-2.5 py-1 rounded-lg text-xs font-mono font-bold transition-all cursor-pointer ${
                           currentThreshold === val
-                            ? 'bg-rose-500 text-white font-black shadow-xs'
-                            : 'bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-700'
+                            ? 'bg-rose-600 text-white font-black shadow-xs'
+                            : 'bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:border-slate-700'
                         }`}
                       >
                         {val}%
@@ -219,8 +212,8 @@ export const KpiAlertBanner: React.FC<KpiAlertBannerProps> = ({
                   </div>
                 </div>
 
-                <div className="text-[11px] text-slate-400 flex items-center gap-1">
-                  <Info className="w-3 h-3 text-cyan-400" />
+                <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1">
+                  <Info className="w-3 h-3 text-sky-600 dark:text-cyan-400" />
                   <span>Rule: Triggers in red if 3 consecutive weekly updates drop below threshold.</span>
                 </div>
               </div>
@@ -235,28 +228,30 @@ export const KpiAlertBanner: React.FC<KpiAlertBannerProps> = ({
               key={`alert-advisor-${alert.advisorId}`}
               whileHover={{ scale: 1.015 }}
               onClick={() => onSelectAdvisor(alert.advisorId, alert.teamType)}
-              className="bg-slate-950/85 hover:bg-slate-900 border-2 border-rose-600/80 hover:border-rose-500 rounded-xl p-3 shadow-md flex items-center justify-between gap-3 cursor-pointer group transition-all"
+              className="bg-white hover:bg-rose-50/40 dark:bg-slate-950/85 dark:hover:bg-slate-900 border border-rose-200 hover:border-rose-400 dark:border-2 dark:border-rose-600/80 dark:hover:border-rose-500 rounded-xl p-3 shadow-xs dark:shadow-md flex items-center justify-between gap-3 cursor-pointer group transition-all"
             >
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-8 h-8 rounded-lg bg-rose-500/20 border border-rose-500/40 text-rose-300 flex items-center justify-center font-black text-xs shrink-0">
+                <div className="w-8 h-8 rounded-lg bg-rose-100 border border-rose-200 text-rose-700 dark:bg-rose-500/20 dark:border-rose-500/40 dark:text-rose-300 flex items-center justify-center font-black text-xs shrink-0">
                   {alert.advisorName.charAt(0)}
                 </div>
 
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
-                    <span className="font-bold text-xs text-slate-100 group-hover:text-rose-200 transition-colors truncate">
+                    <span className="font-bold text-xs text-slate-900 group-hover:text-rose-700 dark:text-slate-100 dark:group-hover:text-rose-200 transition-colors truncate">
                       {alert.advisorName}
                     </span>
                     <span className={`text-[9px] font-black uppercase px-1 rounded ${
-                      alert.teamType === 'stationed' ? 'bg-sky-950 text-sky-300 border border-sky-800/60' : 'bg-cyan-950 text-cyan-300 border border-cyan-800/60'
+                      alert.teamType === 'stationed'
+                        ? 'bg-sky-50 text-sky-700 border border-sky-200 dark:bg-sky-950 dark:text-sky-300 dark:border-sky-800/60'
+                        : 'bg-cyan-50 text-cyan-700 border border-cyan-200 dark:bg-cyan-950 dark:text-cyan-300 dark:border-cyan-800/60'
                     }`}>
                       {alert.teamType}
                     </span>
                   </div>
 
                   {/* Consecutive Trend Trajectory */}
-                  <div className="flex items-center gap-1 text-[10px] font-mono text-rose-300/90 mt-0.5">
-                    <TrendingDown className="w-3 h-3 text-rose-400 shrink-0" />
+                  <div className="flex items-center gap-1 text-[10px] font-mono text-rose-600 dark:text-rose-300/90 mt-0.5">
+                    <TrendingDown className="w-3 h-3 text-rose-500 dark:text-rose-400 shrink-0" />
                     <span className="truncate">
                       {alert.recentScores.slice(-3).map((s) => `${s}%`).join(' → ')}
                     </span>
@@ -266,12 +261,12 @@ export const KpiAlertBanner: React.FC<KpiAlertBannerProps> = ({
 
               <div className="flex items-center gap-1.5 shrink-0 text-right">
                 <div className="flex flex-col items-end">
-                  <span className="text-[9px] font-bold text-rose-400 uppercase font-mono">Current KPI</span>
-                  <span className="text-xs font-black text-rose-200 bg-rose-900/60 px-1.5 py-0.5 rounded border border-rose-700/60 font-mono">
+                  <span className="text-[9px] font-bold text-rose-600 dark:text-rose-400 uppercase font-mono">Current KPI</span>
+                  <span className="text-xs font-black text-rose-800 bg-rose-100 border border-rose-200 dark:text-rose-200 dark:bg-rose-900/60 dark:border-rose-700/60 px-1.5 py-0.5 rounded font-mono">
                     {alert.currentKpi}%
                   </span>
                 </div>
-                <ChevronRight className="w-4 h-4 text-rose-400 opacity-60 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" />
+                <ChevronRight className="w-4 h-4 text-rose-500 dark:text-rose-400 opacity-60 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" />
               </div>
             </motion.div>
           ))}

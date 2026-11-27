@@ -29,6 +29,7 @@ import {
   RotateCcw
 } from 'lucide-react';
 import { playKaizenCompletionSound, getRandomKaizenReward } from '../utils/microRewards';
+import { EditorialIllustration } from './EditorialIllustration';
 
 interface TaskManagerProps {
   tasks: TaskItem[];
@@ -153,7 +154,7 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
           dot: 'bg-emerald-500',
           pulseGlow: '',
           rowBg: 'hover:bg-slate-50 dark:hover:bg-slate-800/30',
-          leftBorder: 'border-l-4 border-l-emerald-500',
+          leftBorder: '',
         },
       };
     }
@@ -252,7 +253,7 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
       dot: 'bg-slate-400',
       pulseGlow: '',
       rowBg: 'hover:bg-slate-50 dark:hover:bg-slate-800/40',
-      leftBorder: 'border-l-4 border-l-slate-300 dark:border-l-slate-700',
+      leftBorder: '',
     };
 
     if (isCritical) {
@@ -263,9 +264,9 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
         border: 'border-rose-300 dark:border-rose-600/80',
         text: 'text-rose-700 dark:text-rose-300',
         dot: 'bg-rose-500',
-        pulseGlow: 'animate-pulse ring-2 ring-rose-500/40 shadow-sm dark:shadow-lg shadow-rose-500/20 dark:shadow-rose-950/60',
+        pulseGlow: 'ring-1 ring-rose-500/35 shadow-sm',
         rowBg: 'bg-rose-50/60 dark:bg-rose-950/20 hover:bg-rose-100/60 dark:hover:bg-rose-950/30',
-        leftBorder: 'border-l-4 border-l-rose-500',
+        leftBorder: '',
       };
     } else if (isElevated) {
       level = 'elevated';
@@ -277,7 +278,7 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
         dot: 'bg-amber-500',
         pulseGlow: 'ring-1 ring-amber-500/30 shadow-sm dark:shadow-md shadow-amber-500/20 dark:shadow-amber-950/30',
         rowBg: 'bg-amber-50/60 dark:bg-amber-950/15 hover:bg-amber-100/60 dark:hover:bg-amber-950/25',
-        leftBorder: 'border-l-4 border-l-amber-500',
+        leftBorder: '',
       };
     } else if (isModerate) {
       level = 'moderate';
@@ -289,7 +290,7 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
         dot: 'bg-sky-500',
         pulseGlow: '',
         rowBg: 'hover:bg-slate-50 dark:hover:bg-slate-800/40',
-        leftBorder: 'border-l-4 border-l-sky-500',
+        leftBorder: '',
       };
     }
 
@@ -532,7 +533,7 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
               <Flame className="w-3.5 h-3.5 text-rose-500 group-hover:scale-110 transition-transform" />
               Critical Urgent
             </span>
-            <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping" />
+            <span className="w-2 h-2 rounded-full bg-rose-500" />
           </div>
           <div className="mt-2 flex items-baseline gap-1.5">
             <span className="metric-value text-2xl font-black text-rose-600 dark:text-rose-400 font-mono">{summaryStats.criticalCount}</span>
@@ -620,10 +621,10 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
               className="bg-white dark:bg-[#15223c] text-rose-700 dark:text-rose-400 border border-slate-200 dark:border-[#24355a] px-2.5 py-1.5 rounded-lg font-bold focus:outline-none focus:border-rose-400 cursor-pointer shadow-2xs"
             >
               <option value="all">All Tasks</option>
-              <option value="critical">🔥 Critical Urgent Only</option>
-              <option value="all_urgent">⚡ All Urgent / Elevated</option>
-              <option value="low_kpi">📉 Assigned to &lt;80% KPI Advisor</option>
-              <option value="due_soon">⏰ Due Today or Tomorrow</option>
+              <option value="critical">Critical Urgent Only</option>
+              <option value="all_urgent">All Urgent / Elevated</option>
+              <option value="low_kpi">Assigned to &lt;80% KPI Advisor</option>
+              <option value="due_soon">Due Today or Tomorrow</option>
             </select>
           </div>
 
@@ -712,12 +713,12 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
                 className={`border rounded-2xl p-4 min-h-[460px] flex flex-col justify-between ${col.color} transition-all shadow-xs`}
               >
                 <div>
-                  <div className="flex items-center justify-between pb-3 mb-3.5 border-b border-slate-200/80">
-                    <span className="font-black text-slate-800 text-xs uppercase tracking-wider flex items-center gap-2">
+                  <div className="flex items-center justify-between pb-3 mb-3.5 border-b border-slate-200/80 dark:border-slate-700/70">
+                    <span className="font-black text-slate-800 dark:text-slate-100 text-xs uppercase tracking-wider flex items-center gap-2">
                       <span className={`w-2.5 h-2.5 rounded-full ${col.badgeColor} shadow-xs`} />
                       {col.label}
                     </span>
-                    <span className="bg-white text-slate-700 px-2.5 py-0.5 rounded-full text-[11px] font-bold border border-slate-200 shadow-2xs font-mono">
+                    <span className="bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 px-2.5 py-0.5 rounded-md text-[11px] font-bold border border-slate-200 dark:border-slate-700 shadow-2xs font-mono">
                       {colTasks.length}
                     </span>
                   </div>
@@ -753,7 +754,7 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
                               title={urgency.reasons.join(' • ')}
                             >
                               {urgency.level === 'critical' ? (
-                                <Flame className="w-3 h-3 text-rose-500 shrink-0 animate-pulse" />
+                                <Flame className="w-3 h-3 text-rose-500 shrink-0" />
                               ) : urgency.level === 'elevated' ? (
                                 <AlertTriangle className="w-3 h-3 text-amber-500 shrink-0" />
                               ) : urgency.level === 'completed' ? (
@@ -878,7 +879,7 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
-                        className="h-28 rounded-xl border border-dashed border-slate-800/80 flex flex-col items-center justify-center text-slate-500 text-[11px] gap-1 p-3 text-center"
+                        className="h-28 rounded-xl border border-dashed border-slate-300 dark:border-slate-800/80 flex flex-col items-center justify-center text-slate-500 dark:text-slate-400 text-[11px] gap-1 p-3 text-center"
                       >
                         <CheckSquare className="w-4 h-4 opacity-40" />
                         <span>No tasks in {col.label.toLowerCase()}</span>
@@ -1030,7 +1031,7 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
                           title={urgency.reasons.join(' • ')}
                         >
                           {urgency.level === 'critical' ? (
-                            <Flame className="w-3.5 h-3.5 text-rose-500 shrink-0 animate-pulse" />
+                            <Flame className="w-3.5 h-3.5 text-rose-500 shrink-0" />
                           ) : urgency.level === 'elevated' ? (
                             <AlertTriangle className="w-3.5 h-3.5 text-amber-500 shrink-0" />
                           ) : urgency.level === 'completed' ? (
@@ -1187,9 +1188,9 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
-                className="p-12 text-center bg-white dark:bg-[#10192e] border border-dashed border-slate-200 dark:border-slate-800 rounded-2xl flex flex-col items-center justify-center gap-2 text-slate-500 dark:text-slate-400 text-xs shadow-2xs"
+                className="p-12 text-center bg-white dark:bg-[#10192e] border border-dashed border-slate-200 dark:border-slate-800 rounded-2xl flex flex-col items-center justify-center gap-3 text-slate-500 dark:text-slate-400 text-xs shadow-2xs"
               >
-                <CheckSquare className="w-8 h-8 text-slate-300 dark:text-slate-600" />
+                <EditorialIllustration variant="target" size="md" />
                 <p className="font-semibold text-slate-700 dark:text-slate-300">No tasks found matching current filters</p>
                 <p className="text-slate-400 dark:text-slate-500 text-[11px]">Try switching status tabs or resetting urgency filters</p>
               </motion.div>

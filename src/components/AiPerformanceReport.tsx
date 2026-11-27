@@ -32,6 +32,7 @@ import {
   AlertCircle
 } from 'lucide-react';
 import { KaizenLogo } from './KaizenLogo';
+import { EditorialIllustration } from './EditorialIllustration';
 import { 
   GeneratedFollowUpTask, 
   UnderperformingAdvisorDiagnostic, 
@@ -372,8 +373,13 @@ Recorded ৳${totalVirtualSales.toLocaleString('en-BD')} in sales. Total incenti
         <div className="absolute top-0 right-0 w-96 h-96 bg-teal-500/5 dark:bg-teal-500/10 rounded-full blur-3xl pointer-events-none" />
 
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5 relative z-10">
-          <div className="flex items-start gap-4">
-            <KaizenLogo size="md" className="shrink-0 mt-0.5" />
+          <div className="flex items-center gap-4">
+            <EditorialIllustration
+              variant="ai_audit"
+              size="xs"
+              className="hidden sm:block shrink-0"
+            />
+            <KaizenLogo size="md" className="shrink-0 mt-0.5 sm:hidden" />
             <div>
               <div className="flex items-center gap-2 flex-wrap text-xs">
                 <span className="text-teal-700 dark:text-teal-400 font-semibold flex items-center gap-1.5">
@@ -583,7 +589,7 @@ Recorded ৳${totalVirtualSales.toLocaleString('en-BD')} in sales. Total incenti
                 className="bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 px-3 py-1.5 rounded-lg font-medium focus:outline-none focus:border-teal-500 cursor-pointer"
               >
                 <option value="all">All Priorities</option>
-                <option value="urgent">Urgent Interventions (🚨)</option>
+                <option value="urgent">Urgent Interventions</option>
                 <option value="high">High Priority</option>
                 <option value="medium">Medium Priority</option>
               </select>
@@ -670,7 +676,7 @@ Recorded ৳${totalVirtualSales.toLocaleString('en-BD')} in sales. Total incenti
                 </span>
                 {taskSource && (
                   <span className="text-[11px] font-mono text-teal-700 dark:text-teal-400 bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800 px-2 py-0.5 rounded font-bold">
-                    {taskSource === 'gemini-ai' ? '✨ Gemini AI Synthesized' : '⚡ Smart Operations Rule Engine'}
+                    {taskSource === 'gemini-ai' ? 'Gemini AI Synthesized' : 'Smart Operations Rule Engine'}
                   </span>
                 )}
               </div>
@@ -758,7 +764,6 @@ Recorded ৳${totalVirtualSales.toLocaleString('en-BD')} in sales. Total incenti
                                     priorityColors[task.priority]
                                   }`}
                                 >
-                                  {task.priority === 'urgent' && '🚨 '}
                                   {task.priority} Priority
                                 </span>
                               </div>
@@ -839,10 +844,8 @@ Recorded ৳${totalVirtualSales.toLocaleString('en-BD')} in sales. Total incenti
       {activeSubTab === 'report' && (
         <>
           {!report && !reportLoading ? (
-            <div className="bg-white dark:bg-[#10192e] border border-slate-200/90 dark:border-[#1e2c4a] rounded-2xl p-12 text-center space-y-4 shadow-xs">
-              <div className="w-16 h-16 rounded-2xl bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800 flex items-center justify-center mx-auto text-[#3B7A75] dark:text-teal-400">
-                <Sparkles className="w-8 h-8" />
-              </div>
+            <div className="bg-white dark:bg-[#10192e] border border-slate-200/90 dark:border-[#1e2c4a] rounded-2xl p-10 sm:p-12 text-center space-y-5 shadow-xs flex flex-col items-center">
+              <EditorialIllustration variant="ai_audit" size="lg" />
               <div className="max-w-md mx-auto">
                 <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">Ready to Generate Operational Report</h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
@@ -867,7 +870,7 @@ Recorded ৳${totalVirtualSales.toLocaleString('en-BD')} in sales. Total incenti
               </div>
             </div>
           ) : reportLoading ? (
-            <div className="bg-white dark:bg-[#10192e] border border-slate-200/90 dark:border-[#1e2c4a] rounded-2xl p-12 text-center space-y-4 animate-pulse shadow-xs">
+            <div className="bg-white dark:bg-[#10192e] border border-slate-200/90 dark:border-[#1e2c4a] rounded-2xl p-12 text-center space-y-4 shadow-xs">
               <div className="w-12 h-12 rounded-xl bg-teal-100 dark:bg-teal-950/60 text-[#3B7A75] dark:text-teal-400 flex items-center justify-center mx-auto animate-spin">
                 <RefreshCw className="w-6 h-6" />
               </div>

@@ -14,6 +14,7 @@ import {
   Briefcase, 
   Trash2 
 } from 'lucide-react';
+import { EditorialIllustration } from './EditorialIllustration';
 
 interface TimeTrackerProps {
   logs: TimeLog[];
@@ -158,15 +159,12 @@ export const TimeTracker: React.FC<TimeTrackerProps> = ({
           {/* Stopwatch Display */}
           <div className="kpi-card metric-box bg-slate-50/90 dark:bg-[#0B132B]/90 border border-slate-200 dark:border-slate-700/80 rounded-2xl p-6 flex flex-col items-center justify-center min-w-[280px] shadow-xs relative">
             {isRunning && (
-              <span className="absolute top-3 right-3 flex h-2.5 w-2.5">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-500 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-indigo-600"></span>
-              </span>
+              <span className="absolute top-3 right-3 flex h-2 w-2 rounded-full bg-indigo-600" title="Timer running" />
             )}
-            <span className="metric-value text-4xl sm:text-5xl font-mono font-black tracking-wider text-slate-900 dark:text-white">
+            <span className="metric-value text-4xl sm:text-5xl font-mono font-black tabular-nums tracking-wider text-slate-900 dark:text-white">
               {formatSeconds(seconds)}
             </span>
-            <span className="text-[10px] uppercase font-bold tracking-widest text-slate-600 dark:text-slate-300 mt-2 flex items-center gap-1.5 bg-white dark:bg-[#15223c] px-2.5 py-0.5 rounded-full border border-slate-200 dark:border-slate-700 shadow-2xs">
+            <span className="text-[10px] uppercase font-bold tracking-widest text-slate-600 dark:text-slate-300 mt-2 flex items-center gap-1.5 bg-white dark:bg-[#15223c] px-2.5 py-0.5 rounded-lg border border-slate-200 dark:border-slate-700 shadow-2xs">
               Active Session: <strong className="text-indigo-600 dark:text-indigo-400">{activeType.toUpperCase()}</strong>
             </span>
 
@@ -276,8 +274,13 @@ export const TimeTracker: React.FC<TimeTrackerProps> = ({
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-800 dark:text-slate-200 font-medium">
               {logs.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="p-8 text-center text-slate-400 dark:text-slate-500 font-medium">
-                    No activity logs recorded yet. Use the timer above to log operational sessions.
+                  <td colSpan={7} className="p-10 text-center text-slate-400 dark:text-slate-500 font-medium">
+                    <div className="flex flex-col items-center justify-center gap-3.5">
+                      <EditorialIllustration variant="coaching" size="md" />
+                      <p className="text-xs text-slate-500 dark:text-slate-400 font-semibold">
+                        No activity logs recorded yet. Use the timer above to log operational sessions.
+                      </p>
+                    </div>
                   </td>
                 </tr>
               ) : (

@@ -47,7 +47,8 @@ export interface VirtualAdvisor {
   talkTime: string; // e.g. "04:20:15"
   meeting: string; // e.g. "01:00:00" or count
   actualTalkTime: string; // Call Duration, PD, DISPO
-  ceCount: number;
+  qaScore?: string | number; // e.g. "100%" or 84 (Column 18 in live Virtual sheet)
+  ceCount: number; // Legacy field (0 when sheet tracks QA Score instead of CE Count)
   finalSales: number; // Sales amount
   advisorSalesTarget?: number; // Monthly sales target in BDT
   advisorCallTarget?: number; // Monthly/daily reach call count target
