@@ -36,7 +36,9 @@ import {
   Calendar,
   LayoutGrid,
   Table as TableIcon,
-  BarChart3
+  BarChart3,
+  Volume2,
+  VolumeX
 } from 'lucide-react';
 import { KaizenLogo } from './KaizenLogo';
 import { ExecutiveCondensedTable } from './ExecutiveCondensedTable';
@@ -45,6 +47,18 @@ import { AnimatedCounter } from './AnimatedCounter';
 import { AdvisorKpiComparison } from './AdvisorKpiComparison';
 import { TopRankAdvisorSpotlight } from './TopRankAdvisorSpotlight';
 import { EditorialIllustration } from './EditorialIllustration';
+import {
+  HeroHorizonScene,
+  KaizenBotMascot,
+  LiveOpsMarquee,
+  MarqueeHighlight,
+  QuotaBossCard,
+  DailyQuestsGrid,
+  DailyQuestMetric,
+  TargetJourneyMap,
+  CoachingFocusWheel,
+} from './ClaudeMotionKit';
+import { isSoundFxEnabled, setSoundFxEnabled, playClickChime } from '../utils/soundFx';
 
 interface ExecutiveOverviewProps {
   stationedAdvisors: StationedAdvisor[];
@@ -52,8 +66,9 @@ interface ExecutiveOverviewProps {
   tasks: TaskItem[];
   timeLogs: TimeLog[];
   callRecords?: CallRecord[];
-  onNavigateTab: (tab: 'stationed' | 'virtual' | 'tasks' | 'time' | 'call_records' | 'ai_report') => void;
+  onNavigateTab: (tab: 'target' | 'stationed' | 'virtual' | 'tasks' | 'time' | 'call_records' | 'ai_report') => void;
   onSelectAdvisor: (advisor: any, type: 'stationed' | 'virtual') => void;
+  onOpenPitchModal?: () => void;
 }
 
 const ThemedChartTooltip: React.FC<{
@@ -67,38 +82,38 @@ const ThemedChartTooltip: React.FC<{
   const item = payload[0];
 
   return (
-    <div className="bg-white/95 dark:bg-slate-900/95 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 shadow-xl backdrop-blur-md text-xs text-slate-900 dark:text-slate-100 space-y-1">
+    <div className="bg-white/95 dark:bg-[#131720]/95 border border-stone-200 dark:border-white/[0.1] rounded-xl px-3.5 py-2.5 shadow-lg backdrop-blur-md text-xs text-stone-900 dark:text-slate-100 space-y-1">
       {mode === 'sales_bar' && (
         <>
-          <div className="font-bold text-slate-900 dark:text-white">Advisor: {label}</div>
-          <div className="text-[11px] text-slate-500 dark:text-slate-400">
-            {item?.payload?.division} Division (KPI: <span className="font-mono font-semibold text-slate-800 dark:text-slate-200">{item?.payload?.kpiDisplay}</span>)
+          <div className="font-semibold text-stone-900 dark:text-white">{label}</div>
+          <div className="text-[11px] text-stone-500 dark:text-slate-400">
+            {item?.payload?.division} Division · KPI <span className="font-mono font-semibold text-stone-800 dark:text-slate-200">{item?.payload?.kpiDisplay}</span>
           </div>
-          <div className="font-mono font-black text-sky-600 dark:text-sky-400">
+          <div className="font-mono tabular-nums font-semibold text-[var(--brand-primary)]">
             ৳{Number(item?.value || 0).toLocaleString('en-BD')}
           </div>
         </>
       )}
       {mode === 'sales_pie' && (
         <>
-          <div className="font-bold text-slate-900 dark:text-white">{item?.name}</div>
-          <div className="font-mono font-black text-sky-600 dark:text-sky-400">
+          <div className="font-semibold text-stone-900 dark:text-white">{item?.name}</div>
+          <div className="font-mono tabular-nums font-semibold text-[var(--brand-primary)]">
             ৳{Number(item?.value || 0).toLocaleString('en-BD')}
           </div>
         </>
       )}
       {mode === 'tier_pie' && (
         <>
-          <div className="font-bold text-slate-900 dark:text-white">{item?.name}</div>
-          <div className="font-mono font-semibold text-slate-700 dark:text-slate-300">
+          <div className="font-semibold text-stone-900 dark:text-white">{item?.name}</div>
+          <div className="font-mono tabular-nums font-medium text-stone-700 dark:text-slate-300">
             {item?.value} Advisors ({kpiTierPieData.find((d) => d.name === item?.name)?.pct || 0}%)
           </div>
         </>
       )}
       {mode === 'grade_bar' && (
         <>
-          <div className="font-bold text-slate-900 dark:text-white">Grade {label}</div>
-          <div className="font-mono font-semibold text-sky-600 dark:text-sky-400">
+          <div className="font-semibold text-stone-900 dark:text-white">Grade {label}</div>
+          <div className="font-mono tabular-nums font-semibold text-[var(--brand-primary)]">
             {item?.value} Advisors
           </div>
         </>
@@ -115,12 +130,19 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
   callRecords = [],
   onNavigateTab,
   onSelectAdvisor,
+  onOpenPitchModal,
 }) => {
 
   // Aggregate Metrics
   const stationedSales = stationedAdvisors.reduce((acc, c) => acc + c.finalSalesData, 0);
   const virtualSales = virtualAdvisors.reduce((acc, c) => acc + c.finalSales, 0);
   const totalSales = stationedSales + virtualSales;
+  const totalTeamSalesTarget = useMemo(
+    () =>
+      stationedAdvisors.reduce((acc, c) => acc + (c.advisorSalesTarget || 0), 0) +
+      virtualAdvisors.reduce((acc, c) => acc + (c.advisorSalesTarget || 0), 0),
+    [stationedAdvisors, virtualAdvisors]
+  );
 
   const avgStationedKpi = stationedAdvisors.length > 0 
     ? (stationedAdvisors.reduce((acc, c) => acc + getNumericKpi(c.totalKpiScore), 0) / stationedAdvisors.length) 
@@ -392,11 +414,144 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
     return [...stationedItems, ...virtualItems].sort(sortBySalesMerit).slice(0, 5);
   }, [stationedAdvisors, virtualAdvisors, leaderboardFilter]);
 
+  const marqueeHighlights = useMemo<MarqueeHighlight[]>(() => {
+    const items: MarqueeHighlight[] = [
+      {
+        label: 'MTD Revenue',
+        value: `৳${totalSales.toLocaleString('en-BD')}`,
+        accent: 'brand',
+        onClick: () => onNavigateTab('target'),
+      },
+      {
+        label: 'Team KPI',
+        value: `${overallTeamKpi.toFixed(1)}%`,
+        accent: overallTeamKpi >= 80 ? 'emerald' : 'amber',
+        onClick: () => onNavigateTab('ai_report'),
+      },
+      {
+        label: 'Total Outreach',
+        value: `${totalReachCalls.toLocaleString()} calls`,
+        accent: 'brand',
+        onClick: () => onNavigateTab('call_records'),
+      },
+      {
+        label: 'Stationed Avg',
+        value: `${avgStationedKpi.toFixed(1)}%`,
+        accent: 'emerald',
+        onClick: () => onNavigateTab('stationed'),
+      },
+      {
+        label: 'Virtual Avg',
+        value: `${avgVirtualKpi.toFixed(1)}%`,
+        accent: 'rose',
+        onClick: () => onNavigateTab('virtual'),
+      },
+      {
+        label: 'Open Tasks',
+        value: `${activeTasks.length} (${dueTodayCount} due)`,
+        accent: dueTodayCount > 0 ? 'amber' : 'emerald',
+        onClick: () => onNavigateTab('tasks'),
+      },
+    ];
+    if (topAdvisorBySales) {
+      items.splice(2, 0, {
+        label: 'Top Closer',
+        value: `${topAdvisorBySales.name.split(' ')[0]} · ৳${topAdvisorBySales.val.toLocaleString('en-BD')}`,
+        accent: 'amber',
+        onClick: () => onSelectAdvisor(topAdvisorBySales.raw, topAdvisorBySales.type),
+      });
+    }
+    return items;
+  }, [
+    totalSales,
+    overallTeamKpi,
+    totalReachCalls,
+    avgStationedKpi,
+    avgVirtualKpi,
+    activeTasks.length,
+    dueTodayCount,
+    topAdvisorBySales,
+    onNavigateTab,
+    onSelectAdvisor,
+  ]);
+
+  const [soundEnabled, setSoundEnabled] = useState<boolean>(() => isSoundFxEnabled());
+
+  const handleToggleSound = () => {
+    const next = !soundEnabled;
+    setSoundEnabled(next);
+    setSoundFxEnabled(next);
+    if (next) {
+      playClickChime();
+    }
+  };
+
+  const dailyQuests = useMemo<DailyQuestMetric[]>(() => {
+    const slab40Count =
+      stationedAdvisors.filter((a) => (a.advisorSalesTarget || 0) > 0 && a.finalSalesData >= (a.advisorSalesTarget || 0) * 0.4).length +
+      virtualAdvisors.filter((a) => (a.advisorSalesTarget || 0) > 0 && a.finalSales >= (a.advisorSalesTarget || 0) * 0.4).length;
+    const quotaCount =
+      stationedAdvisors.filter((a) => (a.advisorSalesTarget || 0) > 0).length +
+      virtualAdvisors.filter((a) => (a.advisorSalesTarget || 0) > 0).length;
+
+    const callReadyCount =
+      stationedAdvisors.filter((a) => a.avgReach >= (a.advisorCallTarget || 80)).length +
+      virtualAdvisors.filter((a) => a.reachCall >= (a.advisorCallTarget || 80)).length;
+
+    const completedTasksCount = tasks.filter((t) => t.status === 'completed').length;
+
+    return [
+      {
+        id: 'quest-slab40',
+        title: '40%+ Sales Slab Qualifiers',
+        current: slab40Count,
+        target: Math.max(1, quotaCount),
+        rewardLabel: '5+ Marks Tier',
+        accent: 'indigo',
+        icon: 'slab',
+        onClick: () => onNavigateTab('target'),
+      },
+      {
+        id: 'quest-call-reach',
+        title: 'Call Reach Target Met',
+        current: callReadyCount,
+        target: Math.max(1, totalAdvisors),
+        rewardLabel: 'Daily Volume',
+        accent: 'cyan',
+        icon: 'calls',
+        onClick: () => onNavigateTab('call_records'),
+      },
+      {
+        id: 'quest-tasks-done',
+        title: 'Operational Tasks Closed',
+        current: completedTasksCount,
+        target: Math.max(1, tasks.length),
+        rewardLabel: 'Team Ops',
+        accent: 'emerald',
+        icon: 'tasks',
+        onClick: () => onNavigateTab('tasks'),
+      },
+      {
+        id: 'quest-call-audits',
+        title: 'Logged Call Dispositions',
+        current: callRecords.length,
+        target: Math.max(5, callRecords.length),
+        rewardLabel: 'QA Records',
+        accent: 'amber',
+        icon: 'audits',
+        onClick: () => onNavigateTab('call_records'),
+      },
+    ];
+  }, [stationedAdvisors, virtualAdvisors, tasks, callRecords.length, totalAdvisors, onNavigateTab]);
+
+  const teamQuotaPct = totalTeamSalesTarget > 0 ? Math.min(100, (totalSales / totalTeamSalesTarget) * 100) : 0;
+
   return (
     <div className="space-y-8 sm:space-y-10 animate-fadeIn">
-      {/* Executive Overview Header Card */}
-      <div className="executive-hub-card main-card container-box bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-7 sm:p-9 shadow-xs relative overflow-visible transition-all">
-        
+      {/* Executive Overview Header Card — Midnight Studio Skyline Banner */}
+      <div className="executive-hub-card main-card container-box rounded-2xl p-6 sm:p-8 shadow-sm relative overflow-hidden transition-all">
+        <HeroHorizonScene />
+
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="flex items-center gap-5 min-w-0">
             <EditorialIllustration
@@ -405,31 +560,45 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
               className="hidden sm:block shrink-0"
             />
             <div className="flex flex-col items-start gap-1.5 min-w-0">
-              <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
+              <div className="flex items-center gap-2 text-xs font-medium text-stone-500 dark:text-indigo-200/75">
                 <span>Executive Overview</span>
-                <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
-                <span className="font-normal">Team Kaizen Operations</span>
+                <span className="text-stone-300 dark:text-indigo-400/40" aria-hidden="true">·</span>
+                <span>Team Kaizen Operations</span>
               </div>
-              <h1 className="card-title text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight leading-tight mt-0.5">
+              <h1 className="font-arcade card-title text-xl sm:text-2xl lg:text-[26px] font-bold text-stone-900 dark:text-white tracking-tight leading-snug">
                 Executive Performance Hub
               </h1>
-              <p className="subtext text-xs sm:text-sm text-slate-600 dark:text-slate-300 max-w-3xl leading-relaxed mt-0.5 font-normal">
+              <p className="subtext text-xs sm:text-sm text-stone-600 dark:text-indigo-100/80 max-w-3xl leading-relaxed">
                 Real-time sales velocity, KPI benchmarks, and team operations across Stationed and Virtual divisions.
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 w-full lg:w-auto shrink-0 justify-between lg:justify-end self-start lg:self-center">
+          <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto shrink-0 justify-between lg:justify-end self-start lg:self-center">
+            <button
+              type="button"
+              onClick={handleToggleSound}
+              className={`h-9 px-3 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 ${
+                soundEnabled
+                  ? 'bg-emerald-50 border-emerald-200 text-emerald-700 dark:bg-emerald-500/15 dark:border-emerald-400/40 dark:text-emerald-300'
+                  : 'bg-stone-100 border-stone-200 text-stone-600 dark:bg-[#191642] dark:border-indigo-400/30 dark:text-indigo-200/80'
+              }`}
+              title={soundEnabled ? 'Mute UI studio sounds' : 'Enable subtle UI studio sounds'}
+            >
+              {soundEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
+              <span className="hidden sm:inline">{soundEnabled ? 'Sound On' : 'Sound Off'}</span>
+            </button>
+
             {/* View Mode Density Toggle: Cards vs Condensed Table */}
-            <div id="executive-view-mode-toggle" className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200/80 dark:border-slate-700/80 shadow-2xs">
+            <div id="executive-view-mode-toggle" className="flex items-center gap-1 bg-stone-100 dark:bg-[#0E0C28] p-1 rounded-xl border border-stone-200/80 dark:border-indigo-400/30">
               <button
                 id="view-mode-btn-card"
                 type="button"
                 onClick={() => handleToggleViewMode('card')}
-                className={`flex items-center gap-1.5 h-8 px-3.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                className={`flex items-center gap-1.5 h-7 px-3 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                   viewMode === 'card'
-                    ? 'bg-sky-600 text-white shadow-xs'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white dark:hover:bg-slate-700'
+                    ? 'bg-white dark:bg-[#231F5C] text-stone-900 dark:text-white shadow-xs'
+                    : 'text-stone-600 dark:text-indigo-200/75 hover:text-stone-900 dark:hover:text-white'
                 }`}
                 title="Card View: Visual Charts, Division Cards, & Analytics Widgets"
               >
@@ -440,10 +609,10 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
                 id="view-mode-btn-table"
                 type="button"
                 onClick={() => handleToggleViewMode('table')}
-                className={`flex items-center gap-1.5 h-8 px-3.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                className={`flex items-center gap-1.5 h-7 px-3 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                   viewMode === 'table'
-                    ? 'bg-sky-600 text-white shadow-xs'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white dark:hover:bg-slate-700'
+                    ? 'bg-white dark:bg-[#231F5C] text-stone-900 dark:text-white shadow-xs'
+                    : 'text-stone-600 dark:text-indigo-200/75 hover:text-stone-900 dark:hover:text-white'
                 }`}
                 title="Table View: Condensed High-Density Tabular Operational Matrix"
               >
@@ -452,49 +621,110 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
               </button>
             </div>
 
-            <motion.button
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              onClick={() => onNavigateTab('ai_report')}
-              className="h-8 bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs px-3.5 rounded-xl shadow-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer shrink-0"
+            <button
+              type="button"
+              onClick={() => {
+                playClickChime();
+                onNavigateTab('ai_report');
+              }}
+              className="h-9 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white font-semibold text-xs px-4 rounded-xl shadow-[0_4px_14px_rgba(124,107,255,0.35)] flex items-center justify-center gap-1.5 transition-all active:translate-y-0.5 cursor-pointer shrink-0"
             >
-              <Sparkles className="w-3.5 h-3.5 text-white fill-white shrink-0" />
-              <span>+ AI Audit Report</span>
-            </motion.button>
+              <Sparkles className="w-3.5 h-3.5 text-white shrink-0" />
+              <span>AI Audit Report</span>
+            </button>
           </div>
         </div>
 
-        {/* 4 Core Stat Metrics - 4 Equal Columns (p-6 to p-7, rounded-xl, WCAG AA contrast) */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-7 mt-8 pt-8 border-t border-slate-200/80 dark:border-slate-800">
+        {/* Team Pace & Companion Mascot Strip */}
+        <div className="relative z-10 mt-6 rounded-xl bg-stone-50/90 dark:bg-[#0D0B26]/90 border border-stone-200/80 dark:border-indigo-400/35 px-4 py-3.5 flex flex-col md:flex-row md:items-center justify-between gap-4 backdrop-blur-xs">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <KaizenBotMascot
+              size={44}
+              mood={overallTeamKpi >= 80 ? 'cheering' : 'happy'}
+              onClick={() => onNavigateTab('ai_report')}
+              title="Kaizen Studio Companion — Click for AI Audit Briefing"
+            />
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="font-mono text-xs font-bold text-stone-900 dark:text-white">
+                  December&apos;26 Team Pace
+                </span>
+                {topAdvisorBySales && (
+                  <button
+                    type="button"
+                    onClick={() => onSelectAdvisor(topAdvisorBySales.raw, topAdvisorBySales.type)}
+                    className="text-[11px] font-mono font-semibold text-amber-600 dark:text-amber-300 hover:underline cursor-pointer"
+                  >
+                    Leader: {topAdvisorBySales.name.split(' ')[0]} (৳{topAdvisorBySales.val.toLocaleString('en-BD')})
+                  </button>
+                )}
+              </div>
+              <div className="text-[11px] font-mono text-stone-500 dark:text-indigo-200/75 mt-0.5 tabular-nums">
+                {totalAdvisors} advisors tracked · MTD ৳{totalSales.toLocaleString('en-BD')} of ৳{totalTeamSalesTarget.toLocaleString('en-BD')}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex-1 max-w-md w-full space-y-1.5">
+            <div className="flex items-center justify-between text-[11px] font-mono tabular-nums">
+              <span className="text-stone-500 dark:text-indigo-200/75">Quota Velocity</span>
+              <span className="font-bold text-indigo-600 dark:text-cyan-300">{teamQuotaPct.toFixed(1)}%</span>
+            </div>
+            <div className="w-full h-2.5 bg-stone-200 dark:bg-[#1A1745] rounded-full overflow-hidden border border-stone-300/60 dark:border-indigo-400/25">
+              <motion.div
+                initial={{ width: 0 }}
+                animate={{ width: `${Math.max(teamQuotaPct > 0 ? 3 : 0, teamQuotaPct)}%` }}
+                transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
+                className="h-full rounded-full bg-gradient-to-r from-indigo-500 via-cyan-400 to-emerald-400 kaizen-progress-shimmer"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* 4 Core Stat Metrics */}
+        <div className="relative z-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mt-7 pt-7 border-t border-stone-200/80 dark:border-white/[0.08]">
           
           {/* Card 1: Total Sales Revenue */}
-          <div className="kpi-card metric-box bg-slate-50/50 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 rounded-xl p-6 sm:p-7 transition-all flex flex-col justify-between min-w-0 shadow-2xs h-full">
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3, delay: 0.04, ease: [0.16, 1, 0.3, 1] }}
+            whileHover={{ y: -2 }}
+            role="button"
+            tabIndex={0}
+            onClick={() => onNavigateTab('target')}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onNavigateTab('target');
+              }
+            }}
+            className="kpi-card metric-box bg-[#FAF9F6] dark:bg-[#181D28] border border-stone-200/80 dark:border-white/[0.07] hover:border-[var(--brand-soft-border)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] rounded-xl p-5 sm:p-6 transition-colors cursor-pointer group flex flex-col justify-between min-w-0 h-full"
+          >
             <div>
-              {/* Row 1: Header Label + Clean Secondary Subtitle */}
               <div className="flex items-start justify-between gap-2 mb-3">
-                <span className="text-xs font-semibold tracking-wide text-slate-500 dark:text-slate-400 min-w-0 uppercase">
-                  Total Sales Revenue
+                <span className="text-[11px] font-semibold tracking-wide text-stone-500 dark:text-slate-400 group-hover:text-[var(--brand-primary)] transition-colors flex items-center gap-1 min-w-0 uppercase">
+                  <span>Total Sales Revenue</span>
+                  <ChevronRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all shrink-0" />
                 </span>
-                <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 shrink-0 font-mono">
-                  Nov 1–6 MTD Actual
+                <span className="text-[11px] font-medium text-stone-500 dark:text-slate-400 shrink-0 font-mono">
+                  MTD
                 </span>
               </div>
 
-              {/* Row 2: Main Metric Number */}
-              <div className="my-2">
-                <div className="text-3xl font-black text-slate-900 dark:text-white font-mono tracking-tight truncate">
+              <div className="my-1.5">
+                <div className="text-2xl sm:text-3xl font-bold text-stone-900 dark:text-white font-mono tabular-nums tracking-tight truncate">
                   <AnimatedCounter value={totalSales} prefix="৳" />
                 </div>
-                <div className="text-xs text-slate-500 dark:text-slate-400 font-medium mt-1">
-                  Consolidated November MTD Revenue
+                <div className="text-xs text-stone-500 dark:text-slate-400 mt-1">
+                  Consolidated Division Revenue
                 </div>
               </div>
             </div>
 
-            {/* Row 3: Footer with Grounded Division Breakdown & Clean Lead Link */}
-            <div className="pt-4 mt-3 border-t border-slate-200/60 dark:border-slate-700/60 flex items-center justify-between gap-2 text-xs">
-              <span className="text-slate-500 dark:text-slate-400 font-medium font-mono">
-                Stationed: ৳{Math.round(stationedSales / 1000)}k · Virtual: ৳{Math.round(virtualSales / 1000)}k
+            <div className="pt-3.5 mt-3 border-t border-stone-200/70 dark:border-white/[0.06] flex items-center justify-between gap-2 text-xs">
+              <span className="text-stone-500 dark:text-slate-400 font-mono tabular-nums truncate">
+                ST ৳{Math.round(stationedSales / 1000)}k · VT ৳{Math.round(virtualSales / 1000)}k
               </span>
               {topAdvisorBySales && (
                 <button
@@ -503,54 +733,58 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
                     e.stopPropagation();
                     onSelectAdvisor(topAdvisorBySales.raw, topAdvisorBySales.type);
                   }}
-                  className="inline-flex items-center gap-1.5 text-slate-700 dark:text-slate-300 hover:text-sky-600 dark:hover:text-sky-400 font-bold text-[11px] cursor-pointer transition-colors"
+                  className="inline-flex items-center gap-1 text-stone-700 dark:text-slate-300 hover:text-[var(--brand-primary)] font-semibold text-[11px] cursor-pointer transition-colors shrink-0"
                   title={`Top Performer: ${topAdvisorBySales.name} (৳${topAdvisorBySales.val.toLocaleString('en-BD')})`}
                 >
-                  <Crown className="w-3.5 h-3.5 text-amber-500 fill-amber-500 shrink-0" />
-                  <span>Lead: {topAdvisorBySales.name}</span>
+                  <Crown className="w-3 h-3 text-amber-500 shrink-0" />
+                  <span>{topAdvisorBySales.name.split(' ')[0]}</span>
                 </button>
               )}
             </div>
-          </div>
+          </motion.div>
 
-          {/* Card 2: Overall Team KPI - Reserved Alert Badge for Critical Target Gap */}
-          <div className="kpi-card metric-box bg-slate-50/50 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 rounded-xl p-6 sm:p-7 transition-all flex flex-col justify-between min-w-0 shadow-2xs h-full">
+          {/* Card 2: Overall Team KPI */}
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3, delay: 0.09, ease: [0.16, 1, 0.3, 1] }}
+            whileHover={{ y: -2 }}
+            className="kpi-card metric-box bg-[#FAF9F6] dark:bg-[#181D28] border border-stone-200/80 dark:border-white/[0.07] hover:border-stone-300 dark:hover:border-white/[0.14] rounded-xl p-5 sm:p-6 transition-colors flex flex-col justify-between min-w-0 h-full"
+          >
             <div>
-              {/* Row 1: Header Label + Clean Actionable Status */}
               <div className="flex items-start justify-between gap-2 mb-3">
-                <span className="text-xs font-semibold tracking-wide text-slate-500 dark:text-slate-400 min-w-0 uppercase">
+                <span className="text-[11px] font-semibold tracking-wide text-stone-500 dark:text-slate-400 min-w-0 uppercase">
                   Overall Team KPI
                 </span>
-                <span className={`text-[11px] font-bold shrink-0 ${overallTeamKpi >= 98 ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`}>
+                <span className={`text-[11px] font-semibold shrink-0 ${overallTeamKpi >= 98 ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`}>
                   {overallTeamKpi >= 98 ? 'On Target' : 'Below Target'}
                 </span>
               </div>
 
-              {/* Row 2: Main Metric Number with Amber Warning Color */}
-              <div className="my-2">
-                <div className="text-3xl font-black text-amber-600 dark:text-amber-400 font-mono tracking-tight truncate flex items-baseline gap-2">
-                  <AnimatedCounter value={overallTeamKpi > 0 ? overallTeamKpi : 38.5} decimals={1} suffix="%" />
-                  <span className="text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400 font-mono">/ 98.0%</span>
+              <div className="my-1.5">
+                <div className={`text-2xl sm:text-3xl font-bold font-mono tabular-nums tracking-tight truncate flex items-baseline gap-2 ${overallTeamKpi >= 98 ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`}>
+                  <AnimatedCounter value={overallTeamKpi} decimals={1} suffix="%" />
+                  <span className="text-xs font-medium text-stone-500 dark:text-slate-400 font-mono">/ 98.0%</span>
                 </div>
                 
-                {/* Progress Bar vs 98% Target */}
                 <div className="w-full mt-2.5">
-                  <div className="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
-                    <div 
-                      className="h-full rounded-full bg-amber-500 transition-all duration-500"
-                      style={{ width: `${Math.min(100, Math.max(5, (overallTeamKpi / 98) * 100))}%` }}
+                  <div className="w-full h-1.5 bg-stone-200 dark:bg-white/[0.08] rounded-full overflow-hidden">
+                    <motion.div
+                      initial={{ width: 0 }}
+                      animate={{ width: `${Math.min(100, Math.max(overallTeamKpi > 0 ? 4 : 0, (overallTeamKpi / 98) * 100))}%` }}
+                      transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+                      className={`h-full rounded-full kaizen-progress-shimmer ${overallTeamKpi >= 98 ? 'bg-emerald-500' : 'bg-amber-500'}`}
                     />
                   </div>
                 </div>
-                <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono mt-2">
-                  Stationed Avg: {avgStationedKpi.toFixed(1)}% · Virtual Avg: {avgVirtualKpi.toFixed(1)}%
+                <div className="text-[11px] text-stone-500 dark:text-slate-400 font-mono tabular-nums mt-2">
+                  Stationed {avgStationedKpi.toFixed(1)}% · Virtual {avgVirtualKpi.toFixed(1)}%
                 </div>
               </div>
             </div>
 
-            {/* Row 3: Target & Best Performer Subtext */}
-            <div className="pt-4 mt-3 border-t border-slate-200/60 dark:border-slate-700/60 flex items-center justify-between gap-2 text-xs">
-              <span className="text-slate-500 dark:text-slate-400">Target: <strong className="text-slate-700 dark:text-slate-300 font-bold">98%</strong></span>
+            <div className="pt-3.5 mt-3 border-t border-stone-200/70 dark:border-white/[0.06] flex items-center justify-between gap-2 text-xs">
+              <span className="text-stone-500 dark:text-slate-400">Target <strong className="text-stone-800 dark:text-slate-200 font-semibold font-mono">98%</strong></span>
               {topAdvisorByKpi && (
                 <button
                   type="button"
@@ -558,128 +792,146 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
                     e.stopPropagation();
                     onSelectAdvisor(topAdvisorByKpi.raw, topAdvisorByKpi.type);
                   }}
-                  className="text-slate-600 dark:text-slate-400 hover:text-sky-600 dark:hover:text-sky-300 truncate cursor-pointer transition-colors text-right"
+                  className="text-stone-600 dark:text-slate-400 hover:text-[var(--brand-primary)] truncate cursor-pointer transition-colors text-right"
                   title={`Best Performer: ${topAdvisorByKpi.name} (${topAdvisorByKpi.val.toFixed(1)}%)`}
                 >
-                  <span>Best: </span>
-                  <strong className="text-sky-600 dark:text-sky-400 font-bold underline underline-offset-2">{topAdvisorByKpi.name} ({topAdvisorByKpi.val.toFixed(1)}%)</strong>
+                  Best: <span className="text-[var(--brand-primary)] font-semibold">{topAdvisorByKpi.name.split(' ')[0]} ({topAdvisorByKpi.val.toFixed(1)}%)</span>
                 </button>
               )}
             </div>
-          </div>
+          </motion.div>
 
           {/* Card 3: Avg Reach Calls */}
-          <div 
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3, delay: 0.14, ease: [0.16, 1, 0.3, 1] }}
+            whileHover={{ y: -2 }}
+            role="button"
+            tabIndex={0}
             onClick={() => onNavigateTab('call_records')}
-            className="kpi-card metric-box bg-slate-50/50 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 rounded-xl p-6 sm:p-7 transition-all cursor-pointer group flex flex-col justify-between min-w-0 shadow-2xs h-full"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onNavigateTab('call_records');
+              }
+            }}
+            className="kpi-card metric-box bg-[#FAF9F6] dark:bg-[#181D28] border border-stone-200/80 dark:border-white/[0.07] hover:border-[var(--brand-soft-border)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] rounded-xl p-5 sm:p-6 transition-colors cursor-pointer group flex flex-col justify-between min-w-0 h-full"
           >
             <div>
-              {/* Row 1: Header Label + Clean Secondary Label */}
               <div className="flex items-start justify-between gap-2 mb-3">
-                <span className="text-xs font-semibold tracking-wide text-slate-500 dark:text-slate-400 group-hover:text-sky-600 dark:group-hover:text-sky-300 transition-colors flex items-center gap-1 min-w-0 uppercase">
+                <span className="text-[11px] font-semibold tracking-wide text-stone-500 dark:text-slate-400 group-hover:text-[var(--brand-primary)] transition-colors flex items-center gap-1 min-w-0 uppercase">
                   <span>Avg Reach Calls</span>
                   <ChevronRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all shrink-0" />
                 </span>
-                <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 shrink-0 font-mono">
-                  Daily Outreach
+                <span className="text-[11px] font-medium text-stone-500 dark:text-slate-400 shrink-0 font-mono">
+                  Per Rep
                 </span>
               </div>
 
-              {/* Row 2: Main Metric Number + Subtext */}
-              <div className="my-2">
-                <div className="text-3xl font-black text-slate-900 dark:text-white font-mono tracking-tight truncate flex items-baseline gap-1.5">
-                  <AnimatedCounter value={avgDailyReachCalls > 0 ? avgDailyReachCalls : 129} />
-                  <span className="text-sm font-semibold text-slate-400 dark:text-slate-500 font-mono">/day</span>
+              <div className="my-1.5">
+                <div className="text-2xl sm:text-3xl font-bold text-stone-900 dark:text-white font-mono tabular-nums tracking-tight truncate flex items-baseline gap-1.5">
+                  <AnimatedCounter value={avgDailyReachCalls} />
+                  <span className="text-sm font-medium text-stone-400 dark:text-slate-500 font-mono">/rep</span>
                 </div>
                 
-                {/* Line Sparkline Mini Metric Indicator */}
                 <div className="w-full h-7 mt-2 flex items-center">
                   <svg className="w-full h-7 overflow-visible" viewBox="0 0 120 28" preserveAspectRatio="none">
                     <defs>
                       <linearGradient id="reachSparklineGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#0284C7" stopOpacity="0.25"/>
-                        <stop offset="100%" stopColor="#0284C7" stopOpacity="0.0"/>
+                        <stop offset="0%" style={{ stopColor: 'var(--brand-primary)', stopOpacity: 0.22 }}/>
+                        <stop offset="100%" style={{ stopColor: 'var(--brand-primary)', stopOpacity: 0 }}/>
                       </linearGradient>
                     </defs>
                     <path d="M 0 20 Q 20 14, 40 17 T 80 8 T 105 11 T 120 4 L 120 28 L 0 28 Z" fill="url(#reachSparklineGrad)"/>
-                    <path d="M 0 20 Q 20 14, 40 17 T 80 8 T 105 11 T 120 4" fill="none" stroke="#0284C7" strokeWidth="2.2" strokeLinecap="round"/>
-                    <circle cx="120" cy="4" r="2.5" fill="#38BDF8" />
+                    <path d="M 0 20 Q 20 14, 40 17 T 80 8 T 105 11 T 120 4" fill="none" style={{ stroke: 'var(--brand-primary)' }} strokeWidth="2" strokeLinecap="round"/>
+                    <circle cx="120" cy="4" r="2.2" style={{ fill: 'var(--brand-primary)' }} />
                   </svg>
                 </div>
               </div>
             </div>
 
-            {/* Row 3: Footer with Total Count */}
-            <div className="pt-4 mt-3 border-t border-slate-200/60 dark:border-slate-700/60 flex items-center justify-between gap-2 text-xs">
-              <span className="text-slate-500 dark:text-slate-400">Total Outreach</span>
-              <span className="font-mono font-bold text-slate-800 dark:text-slate-200">
-                {totalReachCalls > 0 ? totalReachCalls.toLocaleString() : '2,828'} calls
+            <div className="pt-3.5 mt-3 border-t border-stone-200/70 dark:border-white/[0.06] flex items-center justify-between gap-2 text-xs">
+              <span className="text-stone-500 dark:text-slate-400">Total Outreach</span>
+              <span className="font-mono tabular-nums font-semibold text-stone-800 dark:text-slate-200">
+                {totalReachCalls.toLocaleString()} calls
               </span>
             </div>
-          </div>
+          </motion.div>
 
-          {/* Card 4: Active Tasks Queue - Reserved Rose Alert for 3 Due Today */}
-          <div 
+          {/* Card 4: Active Tasks Queue */}
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3, delay: 0.19, ease: [0.16, 1, 0.3, 1] }}
+            whileHover={{ y: -2 }}
+            role="button"
+            tabIndex={0}
             onClick={() => onNavigateTab('tasks')}
-            className="kpi-card metric-box bg-slate-50/50 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 rounded-xl p-6 sm:p-7 transition-all cursor-pointer group flex flex-col justify-between min-w-0 shadow-2xs h-full"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onNavigateTab('tasks');
+              }
+            }}
+            className="kpi-card metric-box bg-[#FAF9F6] dark:bg-[#181D28] border border-stone-200/80 dark:border-white/[0.07] hover:border-[var(--brand-soft-border)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] rounded-xl p-5 sm:p-6 transition-colors cursor-pointer group flex flex-col justify-between min-w-0 h-full"
           >
             <div>
-              {/* Row 1: Header Label + Indicator */}
               <div className="flex items-start justify-between gap-2 mb-3">
-                <span className="text-xs font-semibold tracking-wide text-slate-500 dark:text-slate-400 group-hover:text-sky-600 dark:group-hover:text-sky-300 transition-colors flex items-center gap-1 min-w-0 uppercase">
-                  <span>Active Tasks Queue</span>
+                <span className="text-[11px] font-semibold tracking-wide text-stone-500 dark:text-slate-400 group-hover:text-[var(--brand-primary)] transition-colors flex items-center gap-1 min-w-0 uppercase">
+                  <span>Active Tasks</span>
                   <ChevronRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all shrink-0" />
                 </span>
                 
-                {/* Donut Indicator */}
                 <div className="flex items-center gap-1.5 shrink-0" title={`${dueTodayCount} of ${activeTasks.length} tasks due today (${taskUrgencyPct}% urgency)`}>
                   <div className="relative w-6 h-6 flex items-center justify-center">
                     <svg className="w-6 h-6 -rotate-90" viewBox="0 0 36 36">
-                      <circle cx="18" cy="18" r="14" fill="none" stroke="currentColor" className="text-slate-200 dark:text-slate-700" strokeWidth="3.5" />
+                      <circle cx="18" cy="18" r="14" fill="none" stroke="currentColor" className="text-stone-200 dark:text-white/[0.08]" strokeWidth="3.2" />
                       <circle
                         cx="18"
                         cy="18"
                         r="14"
                         fill="none"
                         stroke="currentColor"
-                        className="text-sky-600 dark:text-sky-400"
-                        strokeWidth="3.5"
+                        style={{ color: 'var(--brand-primary)' }}
+                        strokeWidth="3.2"
                         strokeDasharray="88"
                         strokeDashoffset={88 - (88 * taskUrgencyPct) / 100}
                         strokeLinecap="round"
                       />
                     </svg>
-                    <span className="absolute text-[8px] font-mono font-bold text-slate-700 dark:text-slate-300">{taskUrgencyPct}%</span>
+                    <span className="absolute text-[8px] font-mono tabular-nums font-semibold text-stone-700 dark:text-slate-300">{taskUrgencyPct}%</span>
                   </div>
                 </div>
               </div>
 
-              {/* Row 2: Main Metric Number + Subtext */}
-              <div className="my-2">
-                <div className="text-3xl font-black text-slate-900 dark:text-white font-mono tracking-tight truncate flex items-baseline gap-2">
+              <div className="my-1.5">
+                <div className="text-2xl sm:text-3xl font-bold text-stone-900 dark:text-white font-mono tabular-nums tracking-tight truncate flex items-baseline gap-2">
                   <AnimatedCounter value={activeTasks.length} />
-                  <span className="text-sm font-semibold text-slate-400 dark:text-slate-500 font-mono">tasks</span>
+                  <span className="text-sm font-medium text-stone-400 dark:text-slate-500 font-mono">tasks</span>
                 </div>
-                <div className="text-xs text-slate-500 dark:text-slate-400 font-medium mt-1">
-                  {activeTasks.length} operational {activeTasks.length === 1 ? 'task' : 'tasks'}, {dueTodayCount} due today
+                <div className="text-xs text-stone-500 dark:text-slate-400 mt-1">
+                  {dueTodayCount} due today · {activeTasks.length} open
                 </div>
               </div>
             </div>
 
-            {/* Row 3: Footer with Actionable Due Today Alert */}
-            <div className="pt-4 mt-3 border-t border-slate-200/60 dark:border-slate-700/60 flex items-center justify-between gap-2 text-xs">
-              <span className={`font-bold text-[11px] ${dueTodayCount > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
+            <div className="pt-3.5 mt-3 border-t border-stone-200/70 dark:border-white/[0.06] flex items-center justify-between gap-2 text-xs">
+              <span className={`font-semibold text-[11px] ${dueTodayCount > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
                 {dueTodayCount > 0 ? `${dueTodayCount} Due Today` : 'All caught up'}
               </span>
-              <span className="text-slate-500 dark:text-slate-400 group-hover:text-sky-600 dark:group-hover:text-sky-300 font-semibold flex items-center gap-0.5">
+              <span className="text-stone-500 dark:text-slate-400 group-hover:text-[var(--brand-primary)] font-medium flex items-center gap-0.5">
                 <span>View Queue</span>
                 <ChevronRight className="w-3 h-3" />
               </span>
             </div>
-          </div>
+          </motion.div>
 
         </div>
       </div>
+
+      {/* Live Operations Ticker Marquee */}
+      <LiveOpsMarquee items={marqueeHighlights} className="!mt-4" />
 
       {/* Main Dynamic View: Card View vs Condensed Table View */}
       <AnimatePresence mode="wait">
@@ -705,135 +957,148 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
             {/* Division Comparison Cards */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-7">
         {/* Stationed Team Card */}
-        <motion.div 
-          className="main-card container-box bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-7 sm:p-8 shadow-xs relative overflow-hidden space-y-6 hover:border-slate-300 dark:hover:border-slate-700 transition-all flex flex-col justify-between group"
-        >
-          <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 border-b border-slate-200/70 dark:border-slate-800 pb-4 relative z-10">
+        <div className="main-card container-box bg-white dark:bg-[#131720] border border-stone-200/80 dark:border-white/[0.08] rounded-2xl p-6 sm:p-7 shadow-2xs relative overflow-hidden space-y-5 hover:border-stone-300 dark:hover:border-white/[0.14] transition-all flex flex-col justify-between group">
+          <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 border-b border-stone-200/70 dark:border-white/[0.08] pb-4 relative z-10">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="p-2.5 bg-sky-50 dark:bg-sky-950/60 border border-sky-200 dark:border-sky-800/60 text-sky-600 dark:text-sky-400 rounded-xl shadow-2xs shrink-0 flex items-center justify-center">
-                <Users className="w-5 h-5" />
+              <div className="p-2.5 bg-sky-50 dark:bg-sky-500/10 border border-sky-200/70 dark:border-sky-500/20 text-sky-600 dark:text-sky-400 rounded-xl shrink-0 flex items-center justify-center">
+                <Users className="w-4 h-4" />
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5 min-w-0">
-                  <h3 className="card-title font-bold text-slate-900 dark:text-white text-sm sm:text-base truncate">Stationed Team</h3>
-                  {/* Tooltip for Methodology */}
+                  <h3 className="card-title font-semibold text-stone-900 dark:text-white text-sm sm:text-base truncate">Stationed Team</h3>
                   <div className="group relative inline-flex items-center cursor-help shrink-0">
-                    <Info className="w-3.5 h-3.5 text-slate-400 hover:text-sky-600 transition-colors" />
-                    <div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 hidden group-hover:block w-60 p-2.5 bg-slate-900 text-white border border-slate-700 rounded-xl text-[11px] shadow-xl z-20 pointer-events-none leading-tight">
+                    <Info className="w-3.5 h-3.5 text-stone-400 hover:text-sky-600 transition-colors" />
+                    <div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 hidden group-hover:block w-60 p-2.5 bg-stone-900 dark:bg-[#1E2433] text-white border border-white/10 rounded-xl text-[11px] shadow-xl z-20 pointer-events-none leading-tight">
                       <strong>Stationed Methodology:</strong> Tracks Avg Reach, Talktime, QA Score, Exam Marks, Briefings, Sales & KPI Grade.
                     </div>
                   </div>
                 </div>
-                <p className="subtext text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">On-site Advisor Hub · {stationedAdvisors.length} Members</p>
+                <p className="subtext text-xs text-stone-500 dark:text-slate-400 truncate mt-0.5">On-site Advisor Hub · {stationedAdvisors.length} Members</p>
               </div>
             </div>
 
-            <motion.button
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
+            <button
+              type="button"
               onClick={() => onNavigateTab('stationed')}
-              className="text-xs text-slate-700 dark:text-slate-200 hover:text-sky-600 dark:hover:text-sky-400 font-bold flex items-center gap-1 bg-slate-100 hover:bg-slate-200/70 dark:bg-slate-800 dark:hover:bg-slate-700 px-3.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 transition-all shrink-0 ml-auto cursor-pointer shadow-2xs"
+              className="text-xs text-stone-700 dark:text-slate-200 hover:text-[var(--brand-primary)] font-semibold flex items-center gap-1 bg-stone-100 hover:bg-stone-200/70 dark:bg-[#181D28] dark:hover:bg-[#1E2433] px-3 py-1.5 rounded-lg border border-stone-200/80 dark:border-white/[0.08] transition-colors shrink-0 ml-auto cursor-pointer"
             >
               <span>Explore</span>
               <ChevronRight className="w-3.5 h-3.5" />
-            </motion.button>
+            </button>
           </div>
 
           <div className="grid grid-cols-3 gap-3 text-center relative z-10">
-            <div className="kpi-card metric-box bg-slate-50/80 dark:bg-slate-800/60 p-4 sm:p-5 rounded-xl border border-slate-200/80 dark:border-slate-700/80 flex flex-col items-center justify-center shadow-2xs">
-              <span className="label-text text-[11px] text-slate-500 dark:text-slate-400 uppercase font-semibold block mb-1">Sales</span>
-              <span className="metric-value text-sm sm:text-base md:text-lg font-black text-slate-900 dark:text-white font-mono truncate max-w-full">৳{stationedSales.toLocaleString('en-BD')}</span>
+            <div className="kpi-card metric-box bg-[#FAF9F6] dark:bg-[#181D28] p-4 rounded-xl border border-stone-200/80 dark:border-white/[0.07] flex flex-col items-center justify-center">
+              <span className="label-text text-[11px] text-stone-500 dark:text-slate-400 uppercase font-medium block mb-1">Sales</span>
+              <span className="metric-value text-sm sm:text-base md:text-lg font-bold text-stone-900 dark:text-white font-mono tabular-nums truncate max-w-full">৳{stationedSales.toLocaleString('en-BD')}</span>
             </div>
-            <div className="kpi-card metric-box bg-slate-50/80 dark:bg-slate-800/60 p-4 sm:p-5 rounded-xl border border-slate-200/80 dark:border-slate-700/80 flex flex-col items-center justify-center shadow-2xs">
-              <span className="label-text text-[11px] text-slate-500 dark:text-slate-400 uppercase font-semibold block mb-1">Avg KPI</span>
-              <span className="metric-value text-sm sm:text-base md:text-lg font-black text-sky-600 dark:text-sky-400 font-mono">{avgStationedKpi.toFixed(1)}%</span>
+            <div className="kpi-card metric-box bg-[#FAF9F6] dark:bg-[#181D28] p-4 rounded-xl border border-stone-200/80 dark:border-white/[0.07] flex flex-col items-center justify-center">
+              <span className="label-text text-[11px] text-stone-500 dark:text-slate-400 uppercase font-medium block mb-1">Avg KPI</span>
+              <span className="metric-value text-sm sm:text-base md:text-lg font-bold text-sky-600 dark:text-sky-400 font-mono tabular-nums">{avgStationedKpi.toFixed(1)}%</span>
             </div>
-            <div className="kpi-card metric-box bg-slate-50/80 dark:bg-slate-800/60 p-4 sm:p-5 rounded-xl border border-slate-200/80 dark:border-slate-700/80 flex flex-col items-center justify-center shadow-2xs">
-              <span className="label-text text-[11px] text-slate-500 dark:text-slate-400 uppercase font-semibold block mb-1">Avg Reach</span>
-              <span className="metric-value text-sm sm:text-base md:text-lg font-black text-slate-900 dark:text-white font-mono">{Math.round(totalStationedReach / (stationedAdvisors.length || 1))}</span>
+            <div className="kpi-card metric-box bg-[#FAF9F6] dark:bg-[#181D28] p-4 rounded-xl border border-stone-200/80 dark:border-white/[0.07] flex flex-col items-center justify-center">
+              <span className="label-text text-[11px] text-stone-500 dark:text-slate-400 uppercase font-medium block mb-1">Avg Reach</span>
+              <span className="metric-value text-sm sm:text-base md:text-lg font-bold text-stone-900 dark:text-white font-mono tabular-nums">{Math.round(totalStationedReach / (stationedAdvisors.length || 1))}</span>
             </div>
           </div>
-        </motion.div>
+        </div>
 
         {/* Virtual Team Card */}
-        <motion.div 
-          className="main-card container-box bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-7 sm:p-8 shadow-xs relative overflow-hidden space-y-6 hover:border-slate-300 dark:hover:border-slate-700 transition-all flex flex-col justify-between group"
-        >
-          <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 border-b border-slate-200/70 dark:border-slate-800 pb-4 relative z-10">
+        <div className="main-card container-box bg-white dark:bg-[#131720] border border-stone-200/80 dark:border-white/[0.08] rounded-2xl p-6 sm:p-7 shadow-2xs relative overflow-hidden space-y-5 hover:border-stone-300 dark:hover:border-white/[0.14] transition-all flex flex-col justify-between group">
+          <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 border-b border-stone-200/70 dark:border-white/[0.08] pb-4 relative z-10">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="p-2.5 bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800/60 text-rose-600 dark:text-rose-400 rounded-xl shadow-2xs shrink-0 flex items-center justify-center">
-                <Layers className="w-5 h-5" />
+              <div className="p-2.5 bg-rose-50 dark:bg-rose-500/10 border border-rose-200/70 dark:border-rose-500/20 text-rose-600 dark:text-rose-400 rounded-xl shrink-0 flex items-center justify-center">
+                <Layers className="w-4 h-4" />
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5 min-w-0">
-                  <h3 className="card-title font-bold text-slate-900 dark:text-white text-sm sm:text-base truncate">Virtual Team</h3>
-                  {/* Tooltip for Methodology */}
+                  <h3 className="card-title font-semibold text-stone-900 dark:text-white text-sm sm:text-base truncate">Virtual Team</h3>
                   <div className="group relative inline-flex items-center cursor-help shrink-0">
-                    <Info className="w-3.5 h-3.5 text-slate-400 hover:text-rose-600 transition-colors" />
-                    <div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 hidden group-hover:block w-60 p-2.5 bg-slate-900 text-white border border-slate-700 rounded-xl text-[11px] shadow-xl z-20 pointer-events-none leading-tight">
+                    <Info className="w-3.5 h-3.5 text-stone-400 hover:text-rose-600 transition-colors" />
+                    <div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 hidden group-hover:block w-60 p-2.5 bg-stone-900 dark:bg-[#1E2433] text-white border border-white/10 rounded-xl text-[11px] shadow-xl z-20 pointer-events-none leading-tight">
                       <strong>Virtual Methodology:</strong> Tracks Reach Calls, Talk Time, Meetings, Dispositions, Incentives & Total Salary.
                     </div>
                   </div>
                 </div>
-                <p className="subtext text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">Remote Operations Hub · {virtualAdvisors.length} Members</p>
+                <p className="subtext text-xs text-stone-500 dark:text-slate-400 truncate mt-0.5">Remote Operations Hub · {virtualAdvisors.length} Members</p>
               </div>
             </div>
 
-            <motion.button
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
+            <button
+              type="button"
               onClick={() => onNavigateTab('virtual')}
-              className="text-xs text-slate-700 dark:text-slate-200 hover:text-rose-600 dark:hover:text-rose-400 font-bold flex items-center gap-1 bg-slate-100 hover:bg-slate-200/70 dark:bg-slate-800 dark:hover:bg-slate-700 px-3.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 transition-all shrink-0 ml-auto cursor-pointer shadow-2xs"
+              className="text-xs text-stone-700 dark:text-slate-200 hover:text-rose-600 dark:hover:text-rose-400 font-semibold flex items-center gap-1 bg-stone-100 hover:bg-stone-200/70 dark:bg-[#181D28] dark:hover:bg-[#1E2433] px-3 py-1.5 rounded-lg border border-stone-200/80 dark:border-white/[0.08] transition-colors shrink-0 ml-auto cursor-pointer"
             >
               <span>Explore</span>
               <ChevronRight className="w-3.5 h-3.5" />
-            </motion.button>
+            </button>
           </div>
 
           <div className="grid grid-cols-3 gap-3 text-center relative z-10">
-            <div className="kpi-card metric-box bg-slate-50/80 dark:bg-slate-800/60 p-4 sm:p-5 rounded-xl border border-slate-200/80 dark:border-slate-700/80 flex flex-col items-center justify-center shadow-2xs">
-              <span className="label-text text-[11px] text-slate-500 dark:text-slate-400 uppercase font-semibold block mb-1">Sales</span>
-              <span className="metric-value text-sm sm:text-base md:text-lg font-black text-slate-900 dark:text-white font-mono truncate max-w-full">৳{virtualSales.toLocaleString('en-BD')}</span>
+            <div className="kpi-card metric-box bg-[#FAF9F6] dark:bg-[#181D28] p-4 rounded-xl border border-stone-200/80 dark:border-white/[0.07] flex flex-col items-center justify-center">
+              <span className="label-text text-[11px] text-stone-500 dark:text-slate-400 uppercase font-medium block mb-1">Sales</span>
+              <span className="metric-value text-sm sm:text-base md:text-lg font-bold text-stone-900 dark:text-white font-mono tabular-nums truncate max-w-full">৳{virtualSales.toLocaleString('en-BD')}</span>
             </div>
-            <div className="kpi-card metric-box bg-slate-50/80 dark:bg-slate-800/60 p-4 sm:p-5 rounded-xl border border-slate-200/80 dark:border-slate-700/80 flex flex-col items-center justify-center shadow-2xs">
-              <span className="label-text text-[11px] text-slate-500 dark:text-slate-400 uppercase font-semibold block mb-1">Overall KPI</span>
-              <span className="metric-value text-sm sm:text-base md:text-lg font-black text-rose-600 dark:text-rose-400 font-mono">{avgVirtualKpi.toFixed(1)}%</span>
+            <div className="kpi-card metric-box bg-[#FAF9F6] dark:bg-[#181D28] p-4 rounded-xl border border-stone-200/80 dark:border-white/[0.07] flex flex-col items-center justify-center">
+              <span className="label-text text-[11px] text-stone-500 dark:text-slate-400 uppercase font-medium block mb-1">Overall KPI</span>
+              <span className="metric-value text-sm sm:text-base md:text-lg font-bold text-rose-600 dark:text-rose-400 font-mono tabular-nums">{avgVirtualKpi.toFixed(1)}%</span>
             </div>
-            <div className="kpi-card metric-box bg-slate-50/80 dark:bg-slate-800/60 p-4 sm:p-5 rounded-xl border border-slate-200/80 dark:border-slate-700/80 flex flex-col items-center justify-center shadow-2xs">
-              <span className="label-text text-[11px] text-slate-500 dark:text-slate-400 uppercase font-semibold block mb-1">Reach Calls</span>
-              <span className="metric-value text-sm sm:text-base md:text-lg font-black text-slate-900 dark:text-white font-mono truncate max-w-full">{totalVirtualReach.toLocaleString('en-BD')}</span>
+            <div className="kpi-card metric-box bg-[#FAF9F6] dark:bg-[#181D28] p-4 rounded-xl border border-stone-200/80 dark:border-white/[0.07] flex flex-col items-center justify-center">
+              <span className="label-text text-[11px] text-stone-500 dark:text-slate-400 uppercase font-medium block mb-1">Reach Calls</span>
+              <span className="metric-value text-sm sm:text-base md:text-lg font-bold text-stone-900 dark:text-white font-mono tabular-nums truncate max-w-full">{totalVirtualReach.toLocaleString('en-BD')}</span>
             </div>
           </div>
-        </motion.div>
+        </div>
       </div>
 
-      {/* Advisor Revenue Contribution (October MTD Actuals from Live Sheet) */}
-      <div className="main-card container-box bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-7 sm:p-8 shadow-xs space-y-6 transition-all">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200/70 dark:border-slate-800 pb-5">
+      {/* Quota Boss Bar & Operational Quests */}
+      <QuotaBossCard
+        totalAchievedSales={totalSales}
+        totalSalesQuota={totalTeamSalesTarget}
+        onInspectTargets={() => onNavigateTab('target')}
+      />
+      <DailyQuestsGrid quests={dailyQuests} />
+
+      {/* Interactive Milestone Adventure Map & Coaching Focus Wheel */}
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 sm:gap-7">
+        <TargetJourneyMap
+          totalAchievedSales={totalSales}
+          totalSalesQuota={totalTeamSalesTarget}
+          divisionLabel="December'26 Target Adventure Map"
+        />
+        <CoachingFocusWheel
+          onOpenPitchModal={onOpenPitchModal}
+          onNavigateTasks={() => onNavigateTab('tasks')}
+        />
+      </div>
+
+      {/* Advisor Revenue Contribution */}
+      <div className="main-card container-box bg-white dark:bg-[#131720] border border-stone-200/80 dark:border-white/[0.08] rounded-2xl p-6 sm:p-8 shadow-2xs space-y-6 transition-all">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-stone-200/70 dark:border-white/[0.08] pb-5">
           <div className="flex flex-col items-start gap-1 w-full lg:w-auto">
             <div className="flex items-center gap-2 flex-wrap">
-              <BarChart3 className="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0" />
-              <h3 className="font-black text-sm sm:text-base text-slate-900 dark:text-white uppercase tracking-wider">
+              <BarChart3 className="w-4 h-4 text-[var(--brand-primary)] shrink-0" />
+              <h3 className="font-semibold text-base text-stone-900 dark:text-white tracking-tight">
                 Advisor Revenue Contribution
               </h3>
-              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                · November MTD Actuals
+              <span className="text-xs font-medium text-stone-500 dark:text-slate-400">
+                · MTD Actuals
               </span>
             </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+            <p className="text-xs text-stone-500 dark:text-slate-400 leading-relaxed">
               Sales revenue generated per advisor as logged in the Kaizen Master Sheet across Stationed &amp; Virtual divisions.
             </p>
           </div>
 
           {/* Division Filter */}
-          <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700 shadow-2xs self-start lg:self-center">
+          <div className="flex items-center gap-1 bg-stone-100 dark:bg-[#0F131B] p-1 rounded-xl border border-stone-200/80 dark:border-white/[0.08] self-start lg:self-center">
             <button
               type="button"
               onClick={() => setSalesDivisionFilter('all')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                 salesDivisionFilter === 'all'
-                  ? 'bg-sky-600 text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  ? 'bg-white dark:bg-[#1E2433] text-stone-900 dark:text-white shadow-xs'
+                  : 'text-stone-600 dark:text-slate-400 hover:text-stone-900 dark:hover:text-white'
               }`}
             >
               Combined ({stationedAdvisors.length + virtualAdvisors.length})
@@ -841,10 +1106,10 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
             <button
               type="button"
               onClick={() => setSalesDivisionFilter('stationed')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                 salesDivisionFilter === 'stationed'
-                  ? 'bg-sky-600 text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  ? 'bg-white dark:bg-[#1E2433] text-sky-600 dark:text-sky-400 shadow-xs'
+                  : 'text-stone-600 dark:text-slate-400 hover:text-stone-900 dark:hover:text-white'
               }`}
             >
               Stationed ({stationedAdvisors.length})
@@ -852,10 +1117,10 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
             <button
               type="button"
               onClick={() => setSalesDivisionFilter('virtual')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                 salesDivisionFilter === 'virtual'
-                  ? 'bg-rose-600 text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  ? 'bg-white dark:bg-[#1E2433] text-rose-600 dark:text-rose-400 shadow-xs'
+                  : 'text-stone-600 dark:text-slate-400 hover:text-stone-900 dark:hover:text-white'
               }`}
             >
               Virtual ({virtualAdvisors.length})
@@ -863,62 +1128,64 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
           </div>
         </div>
 
-        {/* 4 Summary Metric Cards with generous breathing room */}
+        {/* 4 Summary Metric Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-          <div className="bg-slate-50/70 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 rounded-xl p-5 sm:p-6 flex flex-col justify-between">
-            <span className="text-[11px] text-slate-500 dark:text-slate-400 font-semibold uppercase tracking-wider block">
+          <div className="kpi-card bg-[#FAF9F6] dark:bg-[#181D28] border border-stone-200/80 dark:border-white/[0.07] rounded-xl p-5 flex flex-col justify-between">
+            <span className="text-[11px] text-stone-500 dark:text-slate-400 font-semibold uppercase tracking-wider block">
               Filtered MTD Revenue
             </span>
             <div className="flex flex-col items-start gap-1 mt-2">
-              <span className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white font-mono tracking-tight">
+              <span className="text-xl sm:text-2xl font-bold text-stone-900 dark:text-white font-mono tabular-nums tracking-tight">
                 ৳{salesSectionMetrics.total.toLocaleString('en-BD')}
               </span>
-              <span className="text-xs text-slate-500 dark:text-slate-400 font-normal font-mono">
+              <span className="text-xs text-stone-500 dark:text-slate-400 font-mono">
                 {salesDivisionFilter === 'all'
-                  ? `Stationed (৳${Math.round(stationedSales / 1000)}k) + Virtual (৳${Math.round(virtualSales / 1000)}k)`
+                  ? `ST ৳${Math.round(stationedSales / 1000)}k · VT ৳${Math.round(virtualSales / 1000)}k`
                   : `${salesDivisionFilter === 'stationed' ? 'Stationed' : 'Virtual'} Hub total`}
               </span>
             </div>
           </div>
 
-          <div className="bg-slate-50/70 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 rounded-xl p-5 sm:p-6 flex flex-col justify-between">
-            <span className="text-[11px] text-slate-500 dark:text-slate-400 font-semibold uppercase tracking-wider block">
+          <div className="kpi-card bg-[#FAF9F6] dark:bg-[#181D28] border border-stone-200/80 dark:border-white/[0.07] rounded-xl p-5 flex flex-col justify-between">
+            <span className="text-[11px] text-stone-500 dark:text-slate-400 font-semibold uppercase tracking-wider block">
               Top Revenue Performer
             </span>
             <div className="flex flex-col items-start gap-1 mt-2">
-              <span className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white font-mono tracking-tight">
+              <span className="text-xl sm:text-2xl font-bold text-stone-900 dark:text-white font-mono tabular-nums tracking-tight">
                 ৳{salesSectionMetrics.top ? salesSectionMetrics.top.sales.toLocaleString('en-BD') : 0}
               </span>
-              <span className="text-xs text-slate-600 dark:text-slate-300 font-semibold truncate">
-                {salesSectionMetrics.top ? `${salesSectionMetrics.top.name} (${salesSectionMetrics.top.division})` : 'N/A'}
+              <span className="text-xs text-stone-600 dark:text-slate-300 font-medium truncate">
+                {salesSectionMetrics.top ? `${salesSectionMetrics.top.name} · ${salesSectionMetrics.top.division}` : 'N/A'}
               </span>
             </div>
           </div>
 
-          <div className="bg-slate-50/70 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 rounded-xl p-5 sm:p-6 flex flex-col justify-between">
-            <span className="text-[11px] text-slate-500 dark:text-slate-400 font-semibold uppercase tracking-wider block">
+          <div className="kpi-card bg-[#FAF9F6] dark:bg-[#181D28] border border-stone-200/80 dark:border-white/[0.07] rounded-xl p-5 flex flex-col justify-between">
+            <span className="text-[11px] text-stone-500 dark:text-slate-400 font-semibold uppercase tracking-wider block">
               Average Revenue / Rep
             </span>
             <div className="flex flex-col items-start gap-1 mt-2">
-              <span className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white font-mono tracking-tight">
+              <span className="text-xl sm:text-2xl font-bold text-stone-900 dark:text-white font-mono tabular-nums tracking-tight">
                 ৳{salesSectionMetrics.avg.toLocaleString('en-BD')}
               </span>
-              <span className="text-xs text-slate-500 dark:text-slate-400 font-normal">
+              <span className="text-xs text-stone-500 dark:text-slate-400">
                 Per active advisor in selection
               </span>
             </div>
           </div>
 
-          <div className="bg-slate-50/70 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 rounded-xl p-5 sm:p-6 flex flex-col justify-between">
-            <span className="text-[11px] text-slate-500 dark:text-slate-400 font-semibold uppercase tracking-wider block">
+          <div className="kpi-card bg-[#FAF9F6] dark:bg-[#181D28] border border-stone-200/80 dark:border-white/[0.07] rounded-xl p-5 flex flex-col justify-between">
+            <span className="text-[11px] text-stone-500 dark:text-slate-400 font-semibold uppercase tracking-wider block">
               Active Sales Producers
             </span>
             <div className="flex flex-col items-start gap-1 mt-2">
-              <span className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white font-mono tracking-tight">
+              <span className="text-xl sm:text-2xl font-bold text-stone-900 dark:text-white font-mono tabular-nums tracking-tight">
                 {salesSectionMetrics.activeProducers} / {salesSectionMetrics.count}
               </span>
-              <span className="text-xs text-slate-500 dark:text-slate-400 font-normal">
-                100% of advisors contributing
+              <span className="text-xs text-stone-500 dark:text-slate-400">
+                {salesSectionMetrics.count > 0
+                  ? `${Math.round((salesSectionMetrics.activeProducers / salesSectionMetrics.count) * 100)}% contributing`
+                  : 'No advisors selected'}
               </span>
             </div>
           </div>
@@ -939,11 +1206,11 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
                 }
               }}
             >
-              <CartesianGrid strokeDasharray="3 3" stroke="rgba(148, 163, 184, 0.15)" vertical={false} />
+              <CartesianGrid strokeDasharray="3 3" stroke="rgba(148, 163, 184, 0.12)" vertical={false} />
               <XAxis
                 dataKey="name"
                 stroke="#64748b"
-                tick={{ fill: '#64748b', fontSize: 10, fontWeight: 600 }}
+                tick={{ fill: '#64748b', fontSize: 10, fontWeight: 500 }}
                 interval={0}
                 angle={-40}
                 textAnchor="end"
@@ -958,7 +1225,7 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
                 width={50}
               />
               <Tooltip
-                cursor={{ fill: 'rgba(148, 163, 184, 0.12)' }}
+                cursor={{ fill: 'rgba(148, 163, 184, 0.08)' }}
                 content={<ThemedChartTooltip mode="sales_bar" />}
               />
               <Bar dataKey="sales" radius={[4, 4, 0, 0]} className="cursor-pointer">
@@ -975,21 +1242,21 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
         </div>
 
         {/* Legend & Verification Strip */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-slate-100 dark:border-slate-800 text-xs">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-stone-200/70 dark:border-white/[0.06] text-xs">
           <div className="flex items-center gap-4 flex-wrap">
-            <span className="flex items-center gap-1.5 font-bold text-indigo-700 dark:text-indigo-400">
+            <span className="flex items-center gap-1.5 font-medium text-stone-700 dark:text-slate-300">
               <span className="w-2.5 h-2.5 rounded-sm bg-[#2563eb]" />
-              Stationed Division: ৳{stationedSales.toLocaleString('en-BD')} ({stationedAdvisors.length} Reps)
+              Stationed: <span className="font-mono font-semibold">৳{stationedSales.toLocaleString('en-BD')}</span> ({stationedAdvisors.length})
             </span>
-            <span className="flex items-center gap-1.5 font-bold text-rose-700 dark:text-rose-400">
+            <span className="flex items-center gap-1.5 font-medium text-stone-700 dark:text-slate-300">
               <span className="w-2.5 h-2.5 rounded-sm bg-[#f43f5e]" />
-              Virtual Division: ৳{virtualSales.toLocaleString('en-BD')} ({virtualAdvisors.length} Reps)
+              Virtual: <span className="font-mono font-semibold">৳{virtualSales.toLocaleString('en-BD')}</span> ({virtualAdvisors.length})
             </span>
           </div>
 
-          <div className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400 text-[11px] font-medium">
+          <div className="flex items-center gap-1.5 text-stone-500 dark:text-slate-400 text-[11px]">
             <Info className="w-3.5 h-3.5 text-sky-500 shrink-0" />
-            <span>Click any bar to inspect advisor's detailed telemetry</span>
+            <span>Click any bar to inspect advisor details</span>
           </div>
         </div>
       </div>
@@ -997,40 +1264,38 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
       {/* Visual Analytics Charts & Leaderboard Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-7 items-stretch">
         {/* Card 1: Sales Revenue Breakdown */}
-        <div className="main-card container-box bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-7 sm:p-8 shadow-xs space-y-6 flex flex-col justify-between">
+        <div className="main-card container-box bg-white dark:bg-[#131720] border border-stone-200/80 dark:border-white/[0.08] rounded-2xl p-6 sm:p-7 shadow-2xs space-y-5 flex flex-col justify-between">
           <div className="space-y-4">
-            {/* Header */}
             <div className="flex items-center justify-between gap-3 min-h-[40px]">
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="p-2 rounded-xl bg-sky-50 dark:bg-sky-950/60 border border-sky-200 dark:border-sky-800/60 text-sky-600 dark:text-sky-400 shrink-0 flex items-center justify-center">
+                <div className="p-2 rounded-xl bg-sky-50 dark:bg-sky-500/10 border border-sky-200/70 dark:border-sky-500/20 text-sky-600 dark:text-sky-400 shrink-0 flex items-center justify-center">
                   <TrendingUp className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
-                  <h3 className="card-title font-bold text-sm sm:text-base uppercase tracking-wider text-slate-900 dark:text-white truncate">
+                  <h3 className="card-title font-semibold text-base text-stone-900 dark:text-white truncate">
                     Sales Revenue Share
                   </h3>
-                  <p className="subtext text-xs text-slate-500 dark:text-slate-400 font-normal truncate mt-0.5">Division Split & Sales Contribution</p>
+                  <p className="subtext text-xs text-stone-500 dark:text-slate-400 truncate mt-0.5">Division Split & Contribution</p>
                 </div>
               </div>
-              <span className="text-xs font-bold text-slate-700 dark:text-slate-300 font-mono shrink-0">
-                ৳{totalSales.toLocaleString('en-BD')} Total
+              <span className="text-xs font-semibold text-stone-700 dark:text-slate-300 font-mono tabular-nums shrink-0">
+                ৳{totalSales.toLocaleString('en-BD')}
               </span>
             </div>
 
-            {/* Symmetrical Top Stats Bar */}
-            <div className="flex items-center justify-between px-3.5 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 text-xs font-semibold text-slate-600 dark:text-slate-300 h-10">
-              <span className="flex items-center gap-1.5 text-sky-700 dark:text-sky-400 truncate">
+            <div className="flex items-center justify-between px-3.5 py-1.5 rounded-xl bg-[#FAF9F6] dark:bg-[#0F131B] border border-stone-200/80 dark:border-white/[0.07] text-xs font-medium text-stone-600 dark:text-slate-300 h-9">
+              <span className="flex items-center gap-1.5 truncate">
                 <span className="w-2 h-2 rounded-full bg-sky-600 shrink-0" />
-                Stationed: {stationedAdvisors.length}
+                Stationed · {stationedAdvisors.length}
               </span>
-              <span className="h-3 w-px bg-slate-300 dark:bg-slate-700 shrink-0" />
-              <span className="flex items-center gap-1.5 text-rose-700 dark:text-rose-400 truncate">
+              <span className="h-3 w-px bg-stone-300 dark:bg-white/[0.1] shrink-0" />
+              <span className="flex items-center gap-1.5 truncate">
                 <span className="w-2 h-2 rounded-full bg-rose-500 shrink-0" />
-                Virtual: {virtualAdvisors.length}
+                Virtual · {virtualAdvisors.length}
               </span>
-              <span className="h-3 w-px bg-slate-300 dark:bg-slate-700 shrink-0" />
-              <span className="text-slate-700 dark:text-slate-300 font-mono shrink-0">
-                Total: {stationedAdvisors.length + virtualAdvisors.length}
+              <span className="h-3 w-px bg-stone-300 dark:bg-white/[0.1] shrink-0" />
+              <span className="font-mono shrink-0">
+                {stationedAdvisors.length + virtualAdvisors.length} Total
               </span>
             </div>
 
@@ -1056,114 +1321,109 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
                 </PieChart>
               </ResponsiveContainer>
 
-              {/* Donut Center Overlay */}
               <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center">
-                <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-widest leading-none mb-0.5">Ratio</span>
-                <span className="text-sm font-black text-slate-900 dark:text-white font-mono leading-none">
+                <span className="text-[10px] font-medium text-stone-400 dark:text-slate-500 uppercase tracking-widest leading-none mb-1">Split</span>
+                <span className="text-sm font-bold text-stone-900 dark:text-white font-mono leading-none tabular-nums">
                   {totalSales > 0 ? ((stationedSales / totalSales) * 100).toFixed(0) : 0}% / {totalSales > 0 ? ((virtualSales / totalSales) * 100).toFixed(0) : 0}%
                 </span>
-                <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 mt-1 font-mono">
-                  Stationed / Virtual
+                <span className="text-[10px] text-stone-500 dark:text-slate-400 mt-1 font-mono">
+                  ST / VT
                 </span>
               </div>
             </div>
 
-            {/* Stacked Percentage Visual Bar */}
             <div className="space-y-2 pt-1">
-              <div className="h-2 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden flex p-0.5 border border-slate-200 dark:border-slate-700">
+              <div className="h-1.5 w-full bg-stone-100 dark:bg-white/[0.08] rounded-full overflow-hidden flex">
                 <div 
-                  className="h-full bg-sky-600 rounded-l-full transition-all duration-500" 
+                  className="h-full bg-sky-600 transition-all duration-500" 
                   style={{ width: `${totalSales > 0 ? (stationedSales / totalSales) * 100 : 50}%` }}
                   title={`Stationed Division: ৳${stationedSales.toLocaleString('en-BD')}`}
                 />
                 <div 
-                  className="h-full bg-rose-500 rounded-r-full transition-all duration-500" 
+                  className="h-full bg-rose-500 transition-all duration-500" 
                   style={{ width: `${totalSales > 0 ? (virtualSales / totalSales) * 100 : 50}%` }}
                   title={`Virtual Division: ৳${virtualSales.toLocaleString('en-BD')}`}
                 />
               </div>
 
-              <div className="flex items-center justify-between text-xs font-semibold">
-                <span className="flex items-center gap-1.5 text-sky-700 dark:text-sky-400">
+              <div className="flex items-center justify-between text-xs font-medium text-stone-600 dark:text-slate-300">
+                <span className="flex items-center gap-1.5">
                   <span className="w-2 h-2 rounded-full bg-sky-600" />
-                  Stationed: {totalSales > 0 ? ((stationedSales / totalSales) * 100).toFixed(1) : 0}%
+                  Stationed {totalSales > 0 ? ((stationedSales / totalSales) * 100).toFixed(1) : 0}%
                 </span>
-                <span className="flex items-center gap-1.5 text-rose-700 dark:text-rose-400">
+                <span className="flex items-center gap-1.5">
                   <span className="w-2 h-2 rounded-full bg-rose-500" />
-                  Virtual: {totalSales > 0 ? ((virtualSales / totalSales) * 100).toFixed(1) : 0}%
+                  Virtual {totalSales > 0 ? ((virtualSales / totalSales) * 100).toFixed(1) : 0}%
                 </span>
               </div>
             </div>
           </div>
 
-          {/* Comparative Division Metric Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-4 border-t border-slate-200/70 dark:border-slate-800">
-            <div className="bg-slate-50/70 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 rounded-xl p-4 flex flex-col justify-between transition-all min-w-0 shadow-2xs">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-4 border-t border-stone-200/70 dark:border-white/[0.06]">
+            <div className="kpi-card bg-[#FAF9F6] dark:bg-[#181D28] border border-stone-200/80 dark:border-white/[0.07] rounded-xl p-4 flex flex-col justify-between min-w-0">
               <div className="flex items-center justify-between gap-1">
-                <span className="text-[11px] text-sky-700 dark:text-sky-400 font-bold uppercase tracking-wider truncate">Stationed</span>
-                <span className="text-[10px] text-slate-500 dark:text-slate-400 font-semibold shrink-0">{stationedAdvisors.length} Members</span>
+                <span className="text-[11px] text-sky-600 dark:text-sky-400 font-semibold uppercase tracking-wider truncate">Stationed</span>
+                <span className="text-[10px] text-stone-500 dark:text-slate-400 shrink-0">{stationedAdvisors.length} Reps</span>
               </div>
-              <p className="text-base font-black text-slate-900 dark:text-white font-mono tracking-tight truncate my-1.5">৳{stationedSales.toLocaleString('en-BD')}</p>
-              <div className="text-[11px] text-slate-500 dark:text-slate-400 flex flex-wrap items-baseline gap-1 pt-1 border-t border-slate-200/60 dark:border-slate-700/60">
-                <span>Avg:</span>
-                <strong className="text-slate-800 dark:text-slate-200 font-mono font-bold">৳{Math.round(stationedSales / (stationedAdvisors.length || 1)).toLocaleString('en-BD')}</strong>
-                <span className="text-slate-400 text-[10px]">/rep</span>
+              <p className="text-base font-bold text-stone-900 dark:text-white font-mono tabular-nums tracking-tight truncate my-1.5">৳{stationedSales.toLocaleString('en-BD')}</p>
+              <div className="text-[11px] text-stone-500 dark:text-slate-400 flex items-baseline gap-1 pt-1 border-t border-stone-200/60 dark:border-white/[0.06]">
+                <span>Avg</span>
+                <strong className="text-stone-800 dark:text-slate-200 font-mono font-semibold">৳{Math.round(stationedSales / (stationedAdvisors.length || 1)).toLocaleString('en-BD')}</strong>
+                <span className="text-[10px]">/rep</span>
               </div>
             </div>
 
-            <div className="bg-slate-50/70 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 rounded-xl p-4 flex flex-col justify-between transition-all min-w-0 shadow-2xs">
+            <div className="kpi-card bg-[#FAF9F6] dark:bg-[#181D28] border border-stone-200/80 dark:border-white/[0.07] rounded-xl p-4 flex flex-col justify-between min-w-0">
               <div className="flex items-center justify-between gap-1">
-                <span className="text-[11px] text-rose-700 dark:text-rose-400 font-bold uppercase tracking-wider truncate">Virtual</span>
-                <span className="text-[10px] text-slate-500 dark:text-slate-400 font-semibold shrink-0">{virtualAdvisors.length} Members</span>
+                <span className="text-[11px] text-rose-600 dark:text-rose-400 font-semibold uppercase tracking-wider truncate">Virtual</span>
+                <span className="text-[10px] text-stone-500 dark:text-slate-400 shrink-0">{virtualAdvisors.length} Reps</span>
               </div>
-              <p className="text-base font-black text-slate-900 dark:text-white font-mono tracking-tight truncate my-1.5">৳{virtualSales.toLocaleString('en-BD')}</p>
-              <div className="text-[11px] text-slate-500 dark:text-slate-400 flex flex-wrap items-baseline gap-1 pt-1 border-t border-slate-200/60 dark:border-slate-700/60">
-                <span>Avg:</span>
-                <strong className="text-slate-800 dark:text-slate-200 font-mono font-bold">৳{Math.round(virtualSales / (virtualAdvisors.length || 1)).toLocaleString('en-BD')}</strong>
-                <span className="text-slate-400 text-[10px]">/rep</span>
+              <p className="text-base font-bold text-stone-900 dark:text-white font-mono tabular-nums tracking-tight truncate my-1.5">৳{virtualSales.toLocaleString('en-BD')}</p>
+              <div className="text-[11px] text-stone-500 dark:text-slate-400 flex items-baseline gap-1 pt-1 border-t border-stone-200/60 dark:border-white/[0.06]">
+                <span>Avg</span>
+                <strong className="text-stone-800 dark:text-slate-200 font-mono font-semibold">৳{Math.round(virtualSales / (virtualAdvisors.length || 1)).toLocaleString('en-BD')}</strong>
+                <span className="text-[10px]">/rep</span>
               </div>
             </div>
           </div>
         </div>
 
         {/* Card 2: KPI Performance Tiers & Grade Distribution */}
-        <div className="main-card container-box bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-7 sm:p-8 shadow-xs space-y-6 flex flex-col justify-between">
+        <div className="main-card container-box bg-white dark:bg-[#131720] border border-stone-200/80 dark:border-white/[0.08] rounded-2xl p-6 sm:p-7 shadow-2xs space-y-5 flex flex-col justify-between">
           <div className="space-y-4">
-            {/* Header */}
             <div className="flex items-center justify-between gap-3 min-h-[40px]">
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="p-2 rounded-xl bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800/60 text-teal-600 dark:text-teal-400 shrink-0 flex items-center justify-center">
+                <div className="p-2 rounded-xl bg-teal-50 dark:bg-teal-500/10 border border-teal-200/70 dark:border-teal-500/20 text-teal-600 dark:text-teal-400 shrink-0 flex items-center justify-center">
                   <Award className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
-                  <h3 className="card-title font-bold text-sm sm:text-base uppercase tracking-wider text-slate-900 dark:text-white truncate">
+                  <h3 className="card-title font-semibold text-base text-stone-900 dark:text-white truncate">
                     KPI Performance Tiers
                   </h3>
-                  <p className="subtext text-xs text-slate-500 dark:text-slate-400 font-normal truncate mt-0.5">Efficiency Grades & Tier Segmentation</p>
+                  <p className="subtext text-xs text-stone-500 dark:text-slate-400 truncate mt-0.5">Efficiency Grades & Segmentation</p>
                 </div>
               </div>
 
-              {/* View Switcher (Pie Chart vs Bar Chart) */}
-              <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-lg border border-slate-200 dark:border-slate-700 shrink-0">
+              <div className="flex items-center gap-0.5 bg-stone-100 dark:bg-[#0F131B] p-1 rounded-lg border border-stone-200/80 dark:border-white/[0.08] shrink-0">
                 <button
+                  type="button"
                   onClick={() => setKpiChartType('pie')}
-                  className={`px-2.5 py-1 rounded text-xs font-bold transition-all cursor-pointer ${
+                  className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer ${
                     kpiChartType === 'pie'
-                      ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs'
-                      : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white'
+                      ? 'bg-white dark:bg-[#1E2433] text-stone-900 dark:text-white shadow-xs'
+                      : 'text-stone-500 dark:text-slate-400 hover:text-stone-900 dark:hover:text-white'
                   }`}
-                  title="Pie Chart View"
                 >
                   Pie
                 </button>
                 <button
+                  type="button"
                   onClick={() => setKpiChartType('bar')}
-                  className={`px-2.5 py-1 rounded text-xs font-bold transition-all cursor-pointer ${
+                  className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer ${
                     kpiChartType === 'bar'
-                      ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs'
-                      : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white'
+                      ? 'bg-white dark:bg-[#1E2433] text-stone-900 dark:text-white shadow-xs'
+                      : 'text-stone-500 dark:text-slate-400 hover:text-stone-900 dark:hover:text-white'
                   }`}
-                  title="Bar Chart View"
                 >
                   Bar
                 </button>
@@ -1171,40 +1431,23 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
             </div>
 
             {/* Division Filter Toggle Bar */}
-            <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800/60 p-1 rounded-xl border border-slate-200 dark:border-slate-700/80 w-full h-10">
-              <button
-                onClick={() => setGradeDistributionFilter('combined')}
-                className={`flex-1 py-1 rounded-lg text-xs font-bold transition-all text-center cursor-pointer ${
-                  gradeDistributionFilter === 'combined'
-                    ? 'bg-sky-600 text-white shadow-xs'
-                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white'
-                }`}
-              >
-                Combined
-              </button>
-              <button
-                onClick={() => setGradeDistributionFilter('stationed')}
-                className={`flex-1 py-1 rounded-lg text-xs font-bold transition-all text-center cursor-pointer ${
-                  gradeDistributionFilter === 'stationed'
-                    ? 'bg-sky-600 text-white shadow-xs'
-                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white'
-                }`}
-              >
-                Stationed
-              </button>
-              <button
-                onClick={() => setGradeDistributionFilter('virtual')}
-                className={`flex-1 py-1 rounded-lg text-xs font-bold transition-all text-center cursor-pointer ${
-                  gradeDistributionFilter === 'virtual'
-                    ? 'bg-sky-600 text-white shadow-xs'
-                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white'
-                }`}
-              >
-                Virtual
-              </button>
+            <div className="flex items-center gap-1 bg-stone-100 dark:bg-[#0F131B] p-1 rounded-xl border border-stone-200/80 dark:border-white/[0.08] w-full h-9">
+              {(['combined', 'stationed', 'virtual'] as const).map((filterKey) => (
+                <button
+                  key={filterKey}
+                  type="button"
+                  onClick={() => setGradeDistributionFilter(filterKey)}
+                  className={`flex-1 py-1 rounded-lg text-xs font-semibold transition-all text-center cursor-pointer capitalize ${
+                    gradeDistributionFilter === filterKey
+                      ? 'bg-white dark:bg-[#1E2433] text-stone-900 dark:text-white shadow-xs'
+                      : 'text-stone-500 dark:text-slate-400 hover:text-stone-900 dark:hover:text-white'
+                  }`}
+                >
+                  {filterKey}
+                </button>
+              ))}
             </div>
 
-            {/* PIE CHART VIEW FOR KPI PERFORMANCE TIERS */}
             {kpiChartType === 'pie' ? (
               <div className="space-y-2">
                 <div className="relative h-44 w-full flex items-center justify-center my-1">
@@ -1228,71 +1471,64 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
                     </PieChart>
                   </ResponsiveContainer>
 
-                  {/* Donut Center Count */}
                   <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center">
-                    <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-widest leading-none mb-0.5">Total</span>
-                    <span className="text-sm font-black text-slate-900 dark:text-white font-mono leading-none">
-                      {kpiTierPieData.reduce((a, b) => a + b.count, 0)} Advisors
+                    <span className="text-[10px] font-medium text-stone-400 dark:text-slate-500 uppercase tracking-widest leading-none mb-1">Total</span>
+                    <span className="text-sm font-bold text-stone-900 dark:text-white font-mono leading-none tabular-nums">
+                      {kpiTierPieData.reduce((a, b) => a + b.count, 0)} Reps
                     </span>
-                    <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 mt-1 capitalize font-mono">
+                    <span className="text-[10px] text-stone-500 dark:text-slate-400 mt-1 capitalize font-mono">
                       {gradeDistributionFilter}
                     </span>
                   </div>
                 </div>
 
-                {/* Progress bar visual for tier ratios */}
                 <div className="space-y-2 pt-1">
-                  <div className="h-2 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden flex p-0.5 border border-slate-200 dark:border-slate-700">
+                  <div className="h-1.5 w-full bg-stone-100 dark:bg-white/[0.08] rounded-full overflow-hidden flex">
                     {kpiTierPieData.map((tier, idx) => (
                       <div
                         key={`bar-tier-${idx}`}
                         className="h-full transition-all duration-500"
-                        style={{
-                          width: `${tier.pct}%`,
-                          backgroundColor: tier.color,
-                          borderRadius: idx === 0 ? '9999px 0 0 9999px' : idx === kpiTierPieData.length - 1 ? '0 9999px 9999px 0' : '0'
-                        }}
+                        style={{ width: `${tier.pct}%`, backgroundColor: tier.color }}
                         title={`${tier.tier}: ${tier.count} (${tier.pct}%)`}
                       />
                     ))}
                   </div>
-                  <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
-                    <span className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400">
+                  <div className="flex items-center justify-between text-xs font-medium text-stone-600 dark:text-slate-300">
+                    <span className="flex items-center gap-1.5">
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                      High: {kpiTierPieData[0]?.pct}%
+                      High {kpiTierPieData[0]?.pct}%
                     </span>
-                    <span className="flex items-center gap-1.5 text-sky-700 dark:text-sky-400">
-                      <span className="w-1.5 h-1.5 rounded-full bg-sky-500" />
-                      Med: {kpiTierPieData[1]?.pct}%
+                    <span className="flex items-center gap-1.5">
+                      <span className="w-1.5 h-1.5 rounded-full bg-indigo-500" />
+                      Med {kpiTierPieData[1]?.pct}%
                     </span>
-                    <span className="flex items-center gap-1.5 text-rose-700 dark:text-rose-400">
+                    <span className="flex items-center gap-1.5">
                       <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
-                      Low: {kpiTierPieData[2]?.pct}%
+                      Low {kpiTierPieData[2]?.pct}%
                     </span>
                   </div>
                 </div>
               </div>
             ) : (
-              /* BAR CHART VIEW FOR GRADES */
               <div className="space-y-2">
                 <div className="h-44 w-full my-1">
                   <ResponsiveContainer width="100%" height={176}>
                     <BarChart data={gradeChartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(148, 163, 184, 0.15)" />
-                      <XAxis dataKey="grade" stroke="#64748b" tick={{ fill: '#64748b', fontSize: 10, fontWeight: 700 }} />
-                      <YAxis stroke="#64748b" tick={{ fill: '#64748b', fontSize: 10 }} allowDecimals={false} />
+                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(148, 163, 184, 0.12)" vertical={false} />
+                      <XAxis dataKey="grade" stroke="#64748b" tick={{ fill: '#64748b', fontSize: 10, fontWeight: 600 }} tickLine={false} />
+                      <YAxis stroke="#64748b" tick={{ fill: '#64748b', fontSize: 10 }} allowDecimals={false} tickLine={false} />
                       <Tooltip
-                        cursor={{ fill: 'rgba(148, 163, 184, 0.12)' }}
+                        cursor={{ fill: 'rgba(148, 163, 184, 0.08)' }}
                         content={<ThemedChartTooltip mode="grade_bar" />}
                       />
-                      <Bar dataKey="count" radius={[6, 6, 0, 0]}>
+                      <Bar dataKey="count" radius={[5, 5, 0, 0]}>
                         {gradeChartData.map((entry, index) => {
                           const semanticColors: Record<string, string> = {
-                            'A': '#10b981',    // Exceeds (Emerald)
-                            'B': '#0284c7',    // Target (Sky)
-                            'C': '#f59e0b',    // Warning (Amber)
-                            'D': '#f97316',    // Needs Improvement (Orange)
-                            'PIP': '#e11d48',  // Critical Action (Rose)
+                            'A': '#10b981',
+                            'B': '#0284c7',
+                            'C': '#f59e0b',
+                            'D': '#f97316',
+                            'PIP': '#e11d48',
                           };
                           return <Cell key={`cell-grade-${index}`} fill={semanticColors[entry.grade] || '#10b981'} />;
                         })}
@@ -1301,41 +1537,27 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
                   </ResponsiveContainer>
                 </div>
 
-                {/* Semantic Color Legend Strip */}
-                <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500 dark:text-slate-400 pt-2 border-t border-slate-200/70 dark:border-slate-800">
-                  <span className="flex items-center gap-1 text-emerald-700 dark:text-emerald-400">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                    A
-                  </span>
-                  <span className="flex items-center gap-1 text-sky-700 dark:text-sky-400">
-                    <span className="w-1.5 h-1.5 rounded-full bg-sky-500" />
-                    B
-                  </span>
-                  <span className="flex items-center gap-1 text-amber-700 dark:text-amber-400">
-                    <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-                    C/D
-                  </span>
-                  <span className="flex items-center gap-1 text-rose-700 dark:text-rose-400">
-                    <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
-                    PIP
-                  </span>
+                <div className="flex items-center justify-between text-[11px] font-medium text-stone-500 dark:text-slate-400 pt-2 border-t border-stone-200/70 dark:border-white/[0.06]">
+                  <span className="flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />A</span>
+                  <span className="flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-sky-500" />B</span>
+                  <span className="flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-amber-500" />C/D</span>
+                  <span className="flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-rose-500" />PIP</span>
                 </div>
               </div>
             )}
           </div>
 
-          {/* KPI Tier Legend & Count Badges */}
-          <div className="grid grid-cols-3 gap-2 text-center pt-4 border-t border-slate-200/70 dark:border-slate-800">
+          <div className="grid grid-cols-3 gap-2 text-center pt-4 border-t border-stone-200/70 dark:border-white/[0.06]">
             {kpiTierPieData.map((tier) => (
-              <div key={tier.tier} className="bg-slate-50/70 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 p-3 rounded-xl space-y-0.5 shadow-2xs">
+              <div key={tier.tier} className="kpi-card bg-[#FAF9F6] dark:bg-[#181D28] border border-stone-200/80 dark:border-white/[0.07] p-3 rounded-xl space-y-0.5">
                 <div className="flex items-center justify-center gap-1.5">
                   <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: tier.color }} />
-                  <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300 truncate">{tier.tier}</span>
+                  <span className="text-[11px] font-semibold text-stone-700 dark:text-slate-300 truncate">{tier.tier}</span>
                 </div>
-                <div className="text-sm font-black text-slate-900 dark:text-white font-mono">
-                  {tier.count} <span className="text-[10px] text-slate-500 dark:text-slate-400 font-normal">({tier.pct}%)</span>
+                <div className="text-sm font-bold text-stone-900 dark:text-white font-mono tabular-nums">
+                  {tier.count} <span className="text-[10px] text-stone-500 dark:text-slate-400 font-normal">({tier.pct}%)</span>
                 </div>
-                <span className="text-[10px] font-medium block text-slate-500 dark:text-slate-400">{tier.label}</span>
+                <span className="text-[10px] block text-stone-500 dark:text-slate-400">{tier.label}</span>
               </div>
             ))}
           </div>

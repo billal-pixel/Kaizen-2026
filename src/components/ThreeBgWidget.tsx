@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
   Box, 
@@ -28,6 +28,25 @@ export const ThreeBgWidget: React.FC<ThreeBgWidgetProps> = ({
   onOpenModal,
 }) => {
   const [isExpanded, setIsExpanded] = useState<boolean>(false);
+  const widgetRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!isExpanded) return;
+    const handlePointerDown = (e: MouseEvent) => {
+      if (widgetRef.current && !widgetRef.current.contains(e.target as Node)) {
+        setIsExpanded(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsExpanded(false);
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isExpanded]);
 
   const styleNames: Record<ThreeBgStyle, { label: string; icon: React.ElementType }> = {
     cyber_grid: { label: 'Sky Cyber Grid', icon: Activity },
@@ -39,7 +58,7 @@ export const ThreeBgWidget: React.FC<ThreeBgWidgetProps> = ({
   const CurrentIcon = styleNames[style]?.icon || Box;
 
   return (
-    <div className="fixed bottom-4 right-4 z-40 flex flex-col items-end select-none">
+    <div ref={widgetRef} className="fixed bottom-4 right-4 z-40 flex flex-col items-end select-none">
       <AnimatePresence>
         {isExpanded && (
           <motion.div
@@ -51,7 +70,7 @@ export const ThreeBgWidget: React.FC<ThreeBgWidgetProps> = ({
           >
             <div className="flex items-center justify-between pb-2.5 border-b border-slate-200/80 dark:border-slate-800">
               <div className="flex items-center gap-2">
-                <Box className="w-4 h-4 text-sky-600 dark:text-sky-400" />
+                <Box className="w-4 h-4 text-[var(--brand-primary)]" />
                 <span className="text-xs font-bold tracking-tight">Canvas Atmosphere</span>
               </div>
               <button
@@ -59,7 +78,7 @@ export const ThreeBgWidget: React.FC<ThreeBgWidgetProps> = ({
                 onClick={onToggleEnabled}
                 className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-md border transition-colors cursor-pointer ${
                   enabled
-                    ? 'bg-sky-50 border-sky-200 text-sky-700 hover:bg-sky-100 dark:bg-sky-950/60 dark:border-sky-800 dark:text-sky-300'
+                    ? 'bg-[var(--brand-soft-bg)] border-[var(--brand-soft-border)] text-[var(--brand-primary)]'
                     : 'bg-slate-100 border-slate-200 text-slate-500 hover:bg-slate-200 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-400'
                 }`}
               >
@@ -86,11 +105,11 @@ export const ThreeBgWidget: React.FC<ThreeBgWidgetProps> = ({
                       }}
                       className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border flex items-center gap-1.5 transition-all text-left truncate cursor-pointer ${
                         active
-                          ? 'bg-sky-600 border-sky-600 text-white shadow-2xs'
+                          ? 'bg-[var(--brand-primary)] border-[var(--brand-primary)] text-white shadow-2xs'
                           : 'bg-slate-50 hover:bg-slate-100 border-slate-200/80 text-slate-700 dark:bg-slate-800/70 dark:hover:bg-slate-800 dark:border-slate-700 dark:text-slate-200'
                       }`}
                     >
-                      <Icon className={`w-3.5 h-3.5 shrink-0 ${active ? 'text-white' : 'text-sky-600 dark:text-sky-400'}`} />
+                      <Icon className={`w-3.5 h-3.5 shrink-0 ${active ? 'text-white' : 'text-[var(--brand-primary)]'}`} />
                       <span className="truncate">{styleNames[s].label.replace('Sky ', '')}</span>
                     </button>
                   );
@@ -119,13 +138,14 @@ export const ThreeBgWidget: React.FC<ThreeBgWidgetProps> = ({
         type="button"
         onClick={() => setIsExpanded(!isExpanded)}
         title="Canvas Atmosphere Settings"
+        aria-expanded={isExpanded}
         className={`group h-9 px-3.5 rounded-xl border shadow-md flex items-center gap-2 backdrop-blur-md transition-all cursor-pointer active:scale-95 ${
           enabled
             ? 'bg-white/95 hover:bg-white border-slate-200/90 text-slate-700 dark:bg-slate-900/95 dark:hover:bg-slate-900 dark:border-slate-700 dark:text-slate-200'
             : 'bg-white/85 hover:bg-white border-slate-200 text-slate-400 dark:bg-slate-900/85 dark:border-slate-800 dark:text-slate-500'
         }`}
       >
-        <CurrentIcon className={`w-3.5 h-3.5 ${enabled ? 'text-sky-600 dark:text-sky-400' : 'text-slate-400'}`} />
+        <CurrentIcon className={`w-3.5 h-3.5 ${enabled ? 'text-[var(--brand-primary)]' : 'text-slate-400'}`} />
         <span className="text-xs font-semibold whitespace-nowrap">
           {enabled ? styleNames[style].label.replace('Sky ', '') : '3D Off'}
         </span>

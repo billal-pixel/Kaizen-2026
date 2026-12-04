@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { TaskItem, TeamType, StationedAdvisor, VirtualAdvisor } from '../types';
 import { getNumericKpi, formatKpiDisplay } from '../utils/sheetParser';
@@ -26,7 +26,8 @@ import {
   ChevronRight, 
   Info,
   Circle,
-  RotateCcw
+  RotateCcw,
+  Search
 } from 'lucide-react';
 import { playKaizenCompletionSound, getRandomKaizenReward } from '../utils/microRewards';
 import { EditorialIllustration } from './EditorialIllustration';
@@ -78,7 +79,21 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
   onSelectAdvisor,
   onShowToast,
 }) => {
-  const [viewMode, setViewMode] = useState<'kanban' | 'list'>('kanban');
+  const [viewMode, setViewMode] = useState<'kanban' | 'list'>(() => {
+    try {
+      return localStorage.getItem('kaizen_tasks_view_mode') === 'list' ? 'list' : 'kanban';
+    } catch {
+      return 'kanban';
+    }
+  });
+  const handleChangeViewMode = (mode: 'kanban' | 'list') => {
+    setViewMode(mode);
+    try {
+      localStorage.setItem('kaizen_tasks_view_mode', mode);
+    } catch {
+      // ignore
+    }
+  };
   const [burstTaskId, setBurstTaskId] = useState<string | null>(null);
   const [teamFilter, setTeamFilter] = useState<'all' | TeamType>('all');
   const [priorityFilter, setPriorityFilter] = useState<string>('all');
@@ -95,6 +110,30 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
   const [category, setCategory] = useState<TaskItem['category']>('Calling Push');
   const [priority, setPriority] = useState<TaskItem['priority']>('medium');
   const [dueDate, setDueDate] = useState(() => new Date().toISOString().slice(0, 10));
+
+  useEffect(() => {
+    if (!isModalOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsModalOpen(false);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isModalOpen]);
+
+  const hasActiveFilters =
+    urgencyFilter !== 'all' ||
+    teamFilter !== 'all' ||
+    priorityFilter !== 'all' ||
+    statusFilter !== 'all' ||
+    searchQuery.trim() !== '';
+
+  const handleResetFilters = () => {
+    setUrgencyFilter('all');
+    setTeamFilter('all');
+    setPriorityFilter('all');
+    setStatusFilter('all');
+    setSearchQuery('');
+  };
 
   // Map advisor helper
   const getAdvisorForTask = (task: TaskItem): { 
@@ -153,7 +192,7 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
           text: 'text-emerald-700 dark:text-emerald-300',
           dot: 'bg-emerald-500',
           pulseGlow: '',
-          rowBg: 'hover:bg-slate-50 dark:hover:bg-slate-800/30',
+          rowBg: 'hover:bg-stone-50 dark:hover:bg-white/[0.03]',
           leftBorder: '',
         },
       };
@@ -247,12 +286,12 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
     let level: UrgencyLevel = 'normal';
     let badgeLabel = 'On Track';
     let badgeColors = {
-      bg: 'bg-slate-100 dark:bg-slate-900/60',
-      border: 'border-slate-200 dark:border-slate-800',
-      text: 'text-slate-600 dark:text-slate-400',
-      dot: 'bg-slate-400',
+      bg: 'bg-stone-100 dark:bg-white/[0.04]',
+      border: 'border-stone-200/80 dark:border-white/[0.08]',
+      text: 'text-stone-600 dark:text-slate-400',
+      dot: 'bg-stone-400',
       pulseGlow: '',
-      rowBg: 'hover:bg-slate-50 dark:hover:bg-slate-800/40',
+      rowBg: 'hover:bg-stone-50 dark:hover:bg-white/[0.03]',
       leftBorder: '',
     };
 
@@ -289,7 +328,7 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
         text: 'text-sky-700 dark:text-blue-300',
         dot: 'bg-sky-500',
         pulseGlow: '',
-        rowBg: 'hover:bg-slate-50 dark:hover:bg-slate-800/40',
+        rowBg: 'hover:bg-stone-50 dark:hover:bg-white/[0.03]',
         leftBorder: '',
       };
     }
@@ -455,51 +494,60 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
   };
 
   const statusColumns: { id: TaskItem['status']; label: string; color: string; badgeColor: string }[] = [
-    { id: 'todo', label: 'To Do', color: 'border-slate-200 dark:border-slate-800 bg-slate-100/70 dark:bg-slate-900/60', badgeColor: 'bg-slate-500' },
-    { id: 'in_progress', label: 'In Progress', color: 'border-sky-200 dark:border-sky-900/50 bg-sky-50/60 dark:bg-sky-950/20', badgeColor: 'bg-sky-600' },
-    { id: 'review', label: 'Under Review', color: 'border-amber-200 dark:border-amber-900/50 bg-amber-50/60 dark:bg-amber-950/20', badgeColor: 'bg-amber-600' },
-    { id: 'completed', label: 'Completed', color: 'border-emerald-200 dark:border-emerald-900/50 bg-emerald-50/60 dark:bg-emerald-950/20', badgeColor: 'bg-emerald-600' },
+    { id: 'todo', label: 'To Do', color: 'border-stone-200/80 dark:border-white/[0.08] bg-[#FAF9F6] dark:bg-[#131720]', badgeColor: 'bg-stone-400 dark:bg-slate-500' },
+    { id: 'in_progress', label: 'In Progress', color: 'border-sky-200/80 dark:border-sky-500/20 bg-sky-50/40 dark:bg-[#131720]', badgeColor: 'bg-sky-500' },
+    { id: 'review', label: 'Under Review', color: 'border-amber-200/80 dark:border-amber-500/20 bg-amber-50/40 dark:bg-[#131720]', badgeColor: 'bg-amber-500' },
+    { id: 'completed', label: 'Completed', color: 'border-emerald-200/80 dark:border-emerald-500/20 bg-emerald-50/40 dark:bg-[#131720]', badgeColor: 'bg-emerald-500' },
   ];
 
   return (
     <div className="space-y-6">
       {/* Header Bar */}
-      <div className="main-card container-box bg-white dark:bg-[#10192e] border border-slate-200/90 dark:border-[#1e2c4a] rounded-2xl p-5 sm:p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2 text-xs font-semibold text-indigo-600 dark:text-indigo-400">
-            <Sparkles className="w-3.5 h-3.5 shrink-0" />
-            <span>Task Management Hub</span>
-            <span className="text-slate-300 dark:text-slate-600">·</span>
-            <span className="text-slate-500 dark:text-slate-400 font-normal">{tasks.length} total tasks</span>
+      <div className="main-card container-box bg-white dark:bg-[#131720] border border-stone-200/80 dark:border-white/[0.08] rounded-2xl p-5 sm:p-6 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-4 min-w-0">
+          <EditorialIllustration
+            variant="tasks"
+            size="sm"
+            className="hidden sm:block shrink-0"
+          />
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 text-xs font-medium text-stone-500 dark:text-slate-400">
+              <Sparkles className="w-3.5 h-3.5 text-[var(--brand-primary)] shrink-0" />
+              <span className="text-[var(--brand-primary)] font-semibold">Task Management Hub</span>
+              <span className="text-stone-300 dark:text-slate-600">·</span>
+              <span className="tabular-nums">{tasks.length} total tasks</span>
+            </div>
+            <h2 className="card-title text-xl sm:text-2xl font-bold text-stone-900 dark:text-white tracking-tight mt-1">
+              Kaizen Team Task Management
+            </h2>
+            <p className="subtext text-xs text-stone-600 dark:text-slate-400 mt-1 max-w-xl leading-relaxed">
+              Operational tasks prioritized by deadline proximity and assigned advisor performance telemetry.
+            </p>
           </div>
-          <h2 className="card-title text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight mt-1">
-            Kaizen Team Task Management
-          </h2>
-          <p className="subtext text-xs text-slate-600 dark:text-slate-400 mt-1 max-w-xl leading-relaxed font-medium">
-            Color-coded operational tasks based on deadline proximity and assigned advisor performance telemetry.
-          </p>
         </div>
 
-        <div className="flex items-center gap-3 flex-wrap">
+        <div className="flex items-center gap-2.5 flex-wrap">
           {/* View Toggle */}
-          <div className="flex items-center bg-slate-100 dark:bg-[#15223c] border border-slate-200 dark:border-[#24355a] rounded-xl p-1 shadow-2xs">
+          <div className="flex items-center bg-[#FAF9F6] dark:bg-[#0F131B] border border-stone-200/80 dark:border-white/[0.08] rounded-xl p-1">
             <button
-              onClick={() => setViewMode('kanban')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+              type="button"
+              onClick={() => handleChangeViewMode('kanban')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${
                 viewMode === 'kanban'
-                  ? 'bg-white dark:bg-indigo-600 text-indigo-700 dark:text-white border border-slate-200 dark:border-indigo-400/40 shadow-2xs'
-                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                  ? 'bg-white dark:bg-[#181D28] text-stone-900 dark:text-white shadow-2xs border border-stone-200/80 dark:border-white/[0.08]'
+                  : 'text-stone-600 dark:text-slate-400 hover:text-stone-900 dark:hover:text-white border border-transparent'
               }`}
             >
               <Kanban className="w-3.5 h-3.5" />
               <span>Kanban</span>
             </button>
             <button
-              onClick={() => setViewMode('list')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+              type="button"
+              onClick={() => handleChangeViewMode('list')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${
                 viewMode === 'list'
-                  ? 'bg-white dark:bg-indigo-600 text-indigo-700 dark:text-white border border-slate-200 dark:border-indigo-400/40 shadow-2xs'
-                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                  ? 'bg-white dark:bg-[#181D28] text-stone-900 dark:text-white shadow-2xs border border-stone-200/80 dark:border-white/[0.08]'
+                  : 'text-stone-600 dark:text-slate-400 hover:text-stone-900 dark:hover:text-white border border-transparent'
               }`}
             >
               <List className="w-3.5 h-3.5" />
@@ -509,116 +557,116 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
 
           <button
             onClick={() => setIsModalOpen(true)}
-            className="bg-[#4F46E5] hover:bg-[#4338CA] text-white text-xs font-bold px-4 py-2.5 rounded-xl flex items-center gap-2 shadow-xs transition-all active:scale-95 cursor-pointer"
+            className="bg-stone-900 hover:bg-stone-800 dark:bg-white dark:hover:bg-stone-200 text-white dark:text-stone-900 text-xs font-semibold px-4 py-2 rounded-xl flex items-center gap-1.5 shadow-2xs transition-colors cursor-pointer"
           >
-            <Plus className="w-4 h-4 stroke-[3]" />
+            <Plus className="w-4 h-4 stroke-[2.5]" />
             <span>Assign New Task</span>
           </button>
         </div>
       </div>
 
       {/* Auto-Urgency Telemetry & Risk Stat Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 tabular-nums">
         {/* Critical Urgent Count */}
         <button
           onClick={() => setUrgencyFilter(urgencyFilter === 'critical' ? 'all' : 'critical')}
-          className={`kpi-card metric-box p-3.5 rounded-2xl border text-left transition-all group cursor-pointer ${
+          className={`kpi-card metric-box p-4 rounded-2xl border text-left transition-colors group cursor-pointer ${
             urgencyFilter === 'critical'
-              ? 'bg-rose-50 dark:bg-rose-950/70 border-rose-400 dark:border-rose-500 ring-2 ring-rose-500/30 dark:ring-rose-500/40 shadow-sm'
-              : 'bg-white dark:bg-slate-900/90 hover:bg-rose-50/50 dark:hover:bg-rose-950/30 border-slate-200 dark:border-slate-800 hover:border-rose-400 dark:hover:border-rose-500/50'
+              ? 'bg-rose-50/70 dark:bg-rose-950/35 border-rose-300 dark:border-rose-500/50 ring-1 ring-rose-500/20'
+              : 'bg-white dark:bg-[#131720] hover:bg-[#FAF9F6] dark:hover:bg-[#181D28] border-stone-200/80 dark:border-white/[0.08] hover:border-rose-300 dark:hover:border-rose-500/40'
           }`}
         >
           <div className="flex items-center justify-between">
-            <span className="label-text text-[11px] font-bold uppercase tracking-wider text-rose-700 dark:text-rose-300 flex items-center gap-1.5">
-              <Flame className="w-3.5 h-3.5 text-rose-500 group-hover:scale-110 transition-transform" />
+            <span className="label-text text-[11px] font-semibold uppercase tracking-wider text-rose-700 dark:text-rose-300 flex items-center gap-1.5">
+              <Flame className="w-3.5 h-3.5 text-rose-500" />
               Critical Urgent
             </span>
             <span className="w-2 h-2 rounded-full bg-rose-500" />
           </div>
           <div className="mt-2 flex items-baseline gap-1.5">
-            <span className="metric-value text-2xl font-black text-rose-600 dark:text-rose-400 font-mono">{summaryStats.criticalCount}</span>
-            <span className="subtext text-[10px] text-slate-500 dark:text-slate-400">tasks require immediate action</span>
+            <span className="metric-value text-2xl font-bold text-rose-600 dark:text-rose-400 font-mono">{summaryStats.criticalCount}</span>
+            <span className="subtext text-[11px] text-stone-500 dark:text-slate-400">immediate action</span>
           </div>
         </button>
 
         {/* Elevated & Upcoming Attention */}
         <button
           onClick={() => setUrgencyFilter(urgencyFilter === 'all_urgent' ? 'all' : 'all_urgent')}
-          className={`kpi-card metric-box p-3.5 rounded-2xl border text-left transition-all group cursor-pointer ${
+          className={`kpi-card metric-box p-4 rounded-2xl border text-left transition-colors group cursor-pointer ${
             urgencyFilter === 'all_urgent'
-              ? 'bg-amber-50 dark:bg-amber-950/70 border-amber-400 dark:border-amber-500 ring-2 ring-amber-500/30 dark:ring-amber-500/40 shadow-sm'
-              : 'bg-white dark:bg-slate-900/90 hover:bg-amber-50/50 dark:hover:bg-amber-950/30 border-slate-200 dark:border-slate-800 hover:border-amber-400 dark:hover:border-amber-500/50'
+              ? 'bg-amber-50/70 dark:bg-amber-950/35 border-amber-300 dark:border-amber-500/50 ring-1 ring-amber-500/20'
+              : 'bg-white dark:bg-[#131720] hover:bg-[#FAF9F6] dark:hover:bg-[#181D28] border-stone-200/80 dark:border-white/[0.08] hover:border-amber-300 dark:hover:border-amber-500/40'
           }`}
         >
           <div className="flex items-center justify-between">
-            <span className="label-text text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300 flex items-center gap-1.5">
+            <span className="label-text text-[11px] font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-300 flex items-center gap-1.5">
               <Zap className="w-3.5 h-3.5 text-amber-500" />
-              Total Urgent/Elevated
+              Urgent / Elevated
             </span>
             <span className="w-2 h-2 rounded-full bg-amber-500" />
           </div>
           <div className="mt-2 flex items-baseline gap-1.5">
-            <span className="metric-value text-2xl font-black text-amber-600 dark:text-amber-400 font-mono">{summaryStats.totalUrgent}</span>
-            <span className="subtext text-[10px] text-slate-500 dark:text-slate-400">near deadline or high risk</span>
+            <span className="metric-value text-2xl font-bold text-amber-600 dark:text-amber-400 font-mono">{summaryStats.totalUrgent}</span>
+            <span className="subtext text-[11px] text-stone-500 dark:text-slate-400">near deadline</span>
           </div>
         </button>
 
         {/* Low KPI Advisor Assigned Tasks */}
         <button
           onClick={() => setUrgencyFilter(urgencyFilter === 'low_kpi' ? 'all' : 'low_kpi')}
-          className={`kpi-card metric-box p-3.5 rounded-2xl border text-left transition-all group cursor-pointer ${
+          className={`kpi-card metric-box p-4 rounded-2xl border text-left transition-colors group cursor-pointer ${
             urgencyFilter === 'low_kpi'
-              ? 'bg-indigo-50 dark:bg-indigo-950/70 border-indigo-400 dark:border-indigo-500 ring-2 ring-indigo-500/30 dark:ring-indigo-500/40 shadow-sm'
-              : 'bg-white dark:bg-slate-900/90 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/30 border-slate-200 dark:border-slate-800 hover:border-indigo-400 dark:hover:border-indigo-500/50'
+              ? 'bg-indigo-50/70 dark:bg-indigo-950/35 border-indigo-300 dark:border-indigo-500/50 ring-1 ring-indigo-500/20'
+              : 'bg-white dark:bg-[#131720] hover:bg-[#FAF9F6] dark:hover:bg-[#181D28] border-stone-200/80 dark:border-white/[0.08] hover:border-indigo-300 dark:hover:border-indigo-500/40'
           }`}
         >
           <div className="flex items-center justify-between">
-            <span className="label-text text-[11px] font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300 flex items-center gap-1.5">
+            <span className="label-text text-[11px] font-semibold uppercase tracking-wider text-indigo-700 dark:text-indigo-300 flex items-center gap-1.5">
               <TrendingDown className="w-3.5 h-3.5 text-indigo-500" />
               Advisor &lt;80% KPI
             </span>
-            <span className="text-[10px] font-mono text-indigo-600 dark:text-indigo-400 font-bold">Support</span>
+            <span className="text-[10px] font-mono text-indigo-600 dark:text-indigo-400 font-semibold">Support</span>
           </div>
           <div className="mt-2 flex items-baseline gap-1.5">
-            <span className="metric-value text-2xl font-black text-indigo-600 dark:text-indigo-400 font-mono">{summaryStats.lowKpiAssignedCount}</span>
-            <span className="subtext text-[10px] text-slate-500 dark:text-slate-400">tasks needing supervision</span>
+            <span className="metric-value text-2xl font-bold text-indigo-600 dark:text-indigo-400 font-mono">{summaryStats.lowKpiAssignedCount}</span>
+            <span className="subtext text-[11px] text-stone-500 dark:text-slate-400">needing supervision</span>
           </div>
         </button>
 
         {/* Imminent Deadlines (<= 24-48h) */}
         <button
           onClick={() => setUrgencyFilter(urgencyFilter === 'due_soon' ? 'all' : 'due_soon')}
-          className={`kpi-card metric-box p-3.5 rounded-2xl border text-left transition-all group cursor-pointer ${
+          className={`kpi-card metric-box p-4 rounded-2xl border text-left transition-colors group cursor-pointer ${
             urgencyFilter === 'due_soon'
-              ? 'bg-sky-50 dark:bg-cyan-950/70 border-sky-400 dark:border-cyan-500 ring-2 ring-sky-500/30 dark:ring-cyan-500/40 shadow-sm'
-              : 'bg-white dark:bg-slate-900/90 hover:bg-sky-50/50 dark:hover:bg-cyan-950/30 border-slate-200 dark:border-slate-800 hover:border-sky-400 dark:hover:border-cyan-500/50'
+              ? 'bg-sky-50/70 dark:bg-cyan-950/35 border-sky-300 dark:border-cyan-500/50 ring-1 ring-sky-500/20'
+              : 'bg-white dark:bg-[#131720] hover:bg-[#FAF9F6] dark:hover:bg-[#181D28] border-stone-200/80 dark:border-white/[0.08] hover:border-sky-300 dark:hover:border-cyan-500/40'
           }`}
         >
           <div className="flex items-center justify-between">
-            <span className="label-text text-[11px] font-bold uppercase tracking-wider text-sky-700 dark:text-cyan-300 flex items-center gap-1.5">
+            <span className="label-text text-[11px] font-semibold uppercase tracking-wider text-sky-700 dark:text-cyan-300 flex items-center gap-1.5">
               <Clock className="w-3.5 h-3.5 text-sky-500 dark:text-cyan-400" />
               Due &le; 48 Hours
             </span>
-            <span className="text-[10px] font-mono text-sky-600 dark:text-cyan-400 font-bold">Pacing</span>
+            <span className="text-[10px] font-mono text-sky-600 dark:text-cyan-400 font-semibold">Pacing</span>
           </div>
           <div className="mt-2 flex items-baseline gap-1.5">
-            <span className="metric-value text-2xl font-black text-sky-600 dark:text-cyan-400 font-mono">{summaryStats.dueSoonCount}</span>
-            <span className="subtext text-[10px] text-slate-500 dark:text-slate-400">due today or tomorrow</span>
+            <span className="metric-value text-2xl font-bold text-sky-600 dark:text-cyan-400 font-mono">{summaryStats.dueSoonCount}</span>
+            <span className="subtext text-[11px] text-stone-500 dark:text-slate-400">today or tomorrow</span>
           </div>
         </button>
       </div>
 
       {/* Filter & Search Bar */}
-      <div className="main-card container-box bg-white dark:bg-[#10192e] border border-slate-200/90 dark:border-[#1e2c4a] rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs shadow-sm">
+      <div className="main-card container-box bg-white dark:bg-[#131720] border border-stone-200/80 dark:border-white/[0.08] rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs shadow-2xs">
         <div className="flex items-center gap-3 flex-wrap">
           {/* Smart Urgency Filter */}
-          <div className="flex items-center gap-1.5 text-slate-700 dark:text-slate-300 font-medium">
+          <div className="flex items-center gap-1.5 text-stone-700 dark:text-slate-300 font-medium">
             <Flame className="w-3.5 h-3.5 text-rose-500" />
-            <span>Urgency Mode:</span>
+            <span>Urgency:</span>
             <select
               value={urgencyFilter}
               onChange={(e) => setUrgencyFilter(e.target.value as any)}
-              className="bg-white dark:bg-[#15223c] text-rose-700 dark:text-rose-400 border border-slate-200 dark:border-[#24355a] px-2.5 py-1.5 rounded-lg font-bold focus:outline-none focus:border-rose-400 cursor-pointer shadow-2xs"
+              className="bg-[#FAF9F6] dark:bg-[#0F131B] text-rose-700 dark:text-rose-400 border border-stone-200/80 dark:border-white/[0.08] px-2.5 py-1.5 rounded-lg font-semibold focus:outline-none focus:border-rose-400 cursor-pointer"
             >
               <option value="all">All Tasks</option>
               <option value="critical">Critical Urgent Only</option>
@@ -628,13 +676,13 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
             </select>
           </div>
 
-          <div className="flex items-center gap-1.5 text-slate-700 dark:text-slate-300 font-medium">
-            <Filter className="w-3.5 h-3.5 text-indigo-500" />
+          <div className="flex items-center gap-1.5 text-stone-700 dark:text-slate-300 font-medium">
+            <Filter className="w-3.5 h-3.5 text-[var(--brand-primary)]" />
             <span>Team:</span>
             <select
               value={teamFilter}
               onChange={(e) => setTeamFilter(e.target.value as any)}
-              className="bg-white dark:bg-[#15223c] text-indigo-700 dark:text-indigo-400 border border-slate-200 dark:border-[#24355a] px-2.5 py-1.5 rounded-lg font-semibold focus:outline-none focus:border-indigo-400 cursor-pointer shadow-2xs"
+              className="bg-[#FAF9F6] dark:bg-[#0F131B] text-stone-800 dark:text-slate-200 border border-stone-200/80 dark:border-white/[0.08] px-2.5 py-1.5 rounded-lg font-semibold focus:outline-none focus:border-[var(--brand-primary)] cursor-pointer"
             >
               <option value="all">All Teams</option>
               <option value="stationed">Stationed Team</option>
@@ -642,12 +690,12 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
             </select>
           </div>
 
-          <div className="flex items-center gap-1.5 text-slate-700 dark:text-slate-300 font-medium">
+          <div className="flex items-center gap-1.5 text-stone-700 dark:text-slate-300 font-medium">
             <span>Priority:</span>
             <select
               value={priorityFilter}
               onChange={(e) => setPriorityFilter(e.target.value)}
-              className="bg-white dark:bg-[#15223c] text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-[#24355a] px-2.5 py-1.5 rounded-lg font-semibold focus:outline-none focus:border-indigo-400 cursor-pointer shadow-2xs"
+              className="bg-[#FAF9F6] dark:bg-[#0F131B] text-stone-800 dark:text-slate-200 border border-stone-200/80 dark:border-white/[0.08] px-2.5 py-1.5 rounded-lg font-semibold focus:outline-none focus:border-[var(--brand-primary)] cursor-pointer"
             >
               <option value="all">All Priorities</option>
               <option value="urgent">Urgent</option>
@@ -657,13 +705,13 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
             </select>
           </div>
 
-          <div className="flex items-center gap-1.5 text-slate-700 dark:text-slate-300 font-medium">
+          <div className="flex items-center gap-1.5 text-stone-700 dark:text-slate-300 font-medium">
             <CheckSquare className="w-3.5 h-3.5 text-emerald-500" />
             <span>Status:</span>
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as any)}
-              className="bg-white dark:bg-[#15223c] text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-[#24355a] px-2.5 py-1.5 rounded-lg font-semibold focus:outline-none focus:border-indigo-400 cursor-pointer shadow-2xs"
+              className="bg-[#FAF9F6] dark:bg-[#0F131B] text-stone-800 dark:text-slate-200 border border-stone-200/80 dark:border-white/[0.08] px-2.5 py-1.5 rounded-lg font-semibold focus:outline-none focus:border-[var(--brand-primary)] cursor-pointer"
             >
               <option value="all">All Statuses ({summaryStats.total})</option>
               <option value="active">Active Only ({summaryStats.activeCount})</option>
@@ -675,26 +723,40 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
           </div>
 
           {/* Quick Search */}
-          <input
-            type="text"
-            placeholder="Search task, advisor, or reason..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="bg-white dark:bg-[#15223c] border border-slate-200 dark:border-[#24355a] rounded-lg px-3 py-1.5 text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-indigo-500 text-xs w-48 sm:w-56 shadow-2xs font-medium"
-          />
+          <div className="relative">
+            <Search className="w-3.5 h-3.5 text-stone-400 dark:text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              placeholder="Search task, advisor, or reason..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="bg-[#FAF9F6] dark:bg-[#0F131B] border border-stone-200/80 dark:border-white/[0.08] rounded-lg pl-8 pr-7 py-1.5 text-stone-900 dark:text-slate-100 placeholder-stone-400 dark:placeholder-slate-500 focus:outline-none focus:border-[var(--brand-primary)] text-xs w-52 sm:w-60 font-medium"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                aria-label="Clear task search"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700 dark:hover:text-slate-200 p-0.5 cursor-pointer"
+              >
+                <X className="w-3 h-3" />
+              </button>
+            )}
+          </div>
         </div>
 
-        <div className="flex items-center gap-2 text-[11px] text-slate-600 dark:text-slate-400 font-mono">
-          {urgencyFilter !== 'all' && (
+        <div className="flex items-center gap-2.5 text-[11px] text-stone-500 dark:text-slate-400 font-mono tabular-nums">
+          {hasActiveFilters && (
             <button
-              onClick={() => setUrgencyFilter('all')}
-              className="text-xs text-rose-600 dark:text-rose-400 font-bold hover:underline cursor-pointer"
+              type="button"
+              onClick={handleResetFilters}
+              className="px-2.5 py-1 rounded-lg text-xs font-sans font-semibold bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/60 dark:hover:bg-rose-900/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 transition-colors cursor-pointer"
             >
-              Reset Urgency Filter
+              Reset Filters
             </button>
           )}
           <span>
-            Showing <span className="text-slate-900 dark:text-slate-100 font-bold">{filteredTasks.length}</span> of {tasks.length} tasks
+            Showing <span className="text-stone-900 dark:text-slate-100 font-semibold">{filteredTasks.length}</span> of {tasks.length} tasks
           </span>
         </div>
       </div>
@@ -713,12 +775,12 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
                 className={`border rounded-2xl p-4 min-h-[460px] flex flex-col justify-between ${col.color} transition-all shadow-xs`}
               >
                 <div>
-                  <div className="flex items-center justify-between pb-3 mb-3.5 border-b border-slate-200/80 dark:border-slate-700/70">
-                    <span className="font-black text-slate-800 dark:text-slate-100 text-xs uppercase tracking-wider flex items-center gap-2">
-                      <span className={`w-2.5 h-2.5 rounded-full ${col.badgeColor} shadow-xs`} />
+                  <div className="flex items-center justify-between pb-3 mb-3.5 border-b border-stone-200/80 dark:border-white/[0.08]">
+                    <span className="font-semibold text-stone-800 dark:text-slate-100 text-xs uppercase tracking-wider flex items-center gap-2">
+                      <span className={`w-2 h-2 rounded-full ${col.badgeColor}`} />
                       {col.label}
                     </span>
-                    <span className="bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 px-2.5 py-0.5 rounded-md text-[11px] font-bold border border-slate-200 dark:border-slate-700 shadow-2xs font-mono">
+                    <span className="bg-white dark:bg-[#181D28] text-stone-700 dark:text-slate-200 px-2.5 py-0.5 rounded-md text-[11px] font-semibold border border-stone-200/80 dark:border-white/[0.08] font-mono tabular-nums">
                       {colTasks.length}
                     </span>
                   </div>
@@ -729,21 +791,20 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
                         <motion.div
                           layout
                           key={task.id}
-                          initial={{ opacity: 0, scale: 0.94, x: -16, y: -6 }}
-                          animate={{ opacity: 1, scale: 1, x: 0, y: 0 }}
-                          exit={{ opacity: 0, scale: 0.92, x: 24, transition: { duration: 0.2, ease: 'easeOut' } }}
+                          initial={{ opacity: 0, scale: 0.96, y: -4 }}
+                          animate={{ opacity: 1, scale: 1, y: 0 }}
+                          exit={{ opacity: 0, scale: 0.94, x: 16, transition: { duration: 0.18, ease: 'easeOut' } }}
                           transition={{
                             layout: { type: 'spring', stiffness: 350, damping: 28 },
                             opacity: { duration: 0.2 },
                             scale: { duration: 0.2 },
-                            x: { duration: 0.2 },
                           }}
-                          className={`border rounded-xl p-3.5 shadow-sm space-y-2.5 transition-all group relative ${
+                          className={`border rounded-xl p-3.5 shadow-2xs space-y-2.5 transition-colors group relative ${
                             urgency.level === 'critical'
-                              ? 'bg-rose-50/90 dark:bg-rose-950/40 border-rose-300 dark:border-rose-700/80 shadow-rose-500/5 ring-1 ring-rose-400/30'
+                              ? 'bg-rose-50/80 dark:bg-rose-950/30 border-rose-200 dark:border-rose-700/60'
                               : urgency.level === 'elevated'
-                              ? 'bg-amber-50/90 dark:bg-amber-950/40 border-amber-300 dark:border-amber-700/80 shadow-amber-500/5 ring-1 ring-amber-400/30'
-                              : 'bg-white dark:bg-[#15223c] border-slate-200 dark:border-slate-700/80 hover:border-indigo-400 dark:hover:border-indigo-500/60'
+                              ? 'bg-amber-50/80 dark:bg-amber-950/30 border-amber-200 dark:border-amber-700/60'
+                              : 'bg-white dark:bg-[#181D28] border-stone-200/80 dark:border-white/[0.08] hover:border-stone-300 dark:hover:border-white/20'
                           }`}
                         >
                           {/* Top Urgency & Risk Indicator Chip */}
@@ -766,8 +827,10 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
                             </div>
 
                             <button
+                              type="button"
                               onClick={() => onDeleteTask(task.id)}
-                              className="text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 opacity-80 sm:opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded-md hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer shrink-0"
+                              aria-label={`Delete task ${task.title}`}
+                              className="text-stone-400 hover:text-rose-600 dark:hover:text-rose-400 opacity-80 sm:opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded-md hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer shrink-0"
                               title="Delete Task"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -776,9 +839,9 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
 
                           {/* Task Title & Description */}
                           <div>
-                            <h4 className="font-bold text-slate-900 dark:text-slate-100 text-xs leading-snug">{task.title}</h4>
+                            <h4 className="font-semibold text-stone-900 dark:text-slate-100 text-xs leading-snug">{task.title}</h4>
                             {task.description && (
-                              <p className="text-[11px] text-slate-600 dark:text-slate-400 line-clamp-2 mt-1 leading-relaxed font-medium">
+                              <p className="text-[11px] text-stone-600 dark:text-slate-400 line-clamp-2 mt-1 leading-relaxed">
                                 {task.description}
                               </p>
                             )}
@@ -786,12 +849,12 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
 
                           {/* Urgency Diagnostic Reason Banner (if critical or elevated) */}
                           {urgency.isUrgent && (
-                            <div className="bg-white/80 dark:bg-[#10192e]/80 border border-slate-200 dark:border-slate-700/80 rounded-lg px-2.5 py-1.5 flex items-center justify-between text-[10px] shadow-2xs">
-                              <span className="text-slate-700 dark:text-slate-300 font-medium truncate max-w-[160px]">
+                            <div className="bg-[#FAF9F6] dark:bg-[#0F131B] border border-stone-200/80 dark:border-white/[0.08] rounded-lg px-2.5 py-1.5 flex items-center justify-between text-[10px]">
+                              <span className="text-stone-700 dark:text-slate-300 font-medium truncate max-w-[160px]">
                                 {urgency.primaryReason}
                               </span>
                               <span
-                                className={`font-mono font-bold ${
+                                className={`font-mono font-semibold tabular-nums ${
                                   urgency.daysDiff < 0
                                     ? 'text-rose-600 dark:text-rose-400'
                                     : urgency.daysDiff === 0
@@ -805,24 +868,24 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
                           )}
 
                           {/* Assigned Advisor Info with Live Performance Indicator */}
-                          <div className="flex items-center justify-between text-[11px] pt-2 border-t border-slate-100 dark:border-slate-800">
+                          <div className="flex items-center justify-between text-[11px] pt-2 border-t border-stone-200/70 dark:border-white/[0.06]">
                             <button
                               onClick={() => {
                                 if (urgency.advisor && onSelectAdvisor) {
                                   onSelectAdvisor(urgency.advisor, urgency.advisorType);
                                 }
                               }}
-                              className="flex items-center gap-1.5 text-slate-800 dark:text-slate-200 hover:text-indigo-600 dark:hover:text-indigo-400 font-semibold truncate max-w-[140px] text-left cursor-pointer group/adv"
+                              className="flex items-center gap-1.5 text-stone-800 dark:text-slate-200 hover:text-[var(--brand-primary)] font-semibold truncate max-w-[140px] text-left cursor-pointer group/adv"
                               title={`View ${task.assignedAdvisorName}'s performance details`}
                             >
-                              <User className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+                              <User className="w-3.5 h-3.5 text-[var(--brand-primary)] shrink-0" />
                               <span className="truncate group-hover/adv:underline">{task.assignedAdvisorName}</span>
                             </button>
 
                             {/* Advisor KPI Indicator Tag */}
                             {urgency.advisorKpi > 0 && (
                               <span
-                                className={`text-[10px] font-mono font-bold px-1.5 py-0.2 rounded border shrink-0 ${
+                                className={`text-[10px] font-mono font-semibold tabular-nums px-1.5 py-0.5 rounded border shrink-0 ${
                                   urgency.advisorKpi < 75
                                     ? 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800'
                                     : urgency.advisorKpi < 85
@@ -837,10 +900,10 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
                           </div>
 
                           {/* Due Date & Category Row */}
-                          <div className="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400 font-medium">
-                            <span className="text-slate-600 dark:text-slate-400">{task.category}</span>
-                            <span className="flex items-center gap-1 font-mono text-slate-600 dark:text-slate-400 font-semibold">
-                              <Clock className="w-3 h-3 text-slate-400" />
+                          <div className="flex items-center justify-between text-[10px] text-stone-500 dark:text-slate-400 font-medium">
+                            <span className="text-stone-600 dark:text-slate-400">{task.category}</span>
+                            <span className="flex items-center gap-1 font-mono tabular-nums text-stone-600 dark:text-slate-400 font-semibold">
+                              <Clock className="w-3 h-3 text-stone-400 dark:text-slate-500" />
                               {task.dueDate}
                             </span>
                           </div>
@@ -850,7 +913,7 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
                             <select
                               value={task.status}
                               onChange={(e) => onUpdateTaskStatus(task.id, e.target.value as any)}
-                              className="flex-1 bg-white dark:bg-[#10192e] border border-slate-200 dark:border-slate-700 text-[11px] text-slate-900 dark:text-slate-100 rounded-lg px-2 py-1.5 font-semibold focus:outline-none cursor-pointer hover:border-indigo-400 focus:border-indigo-500 transition-colors shadow-2xs"
+                              className="flex-1 bg-[#FAF9F6] dark:bg-[#0F131B] border border-stone-200/80 dark:border-white/[0.08] text-[11px] text-stone-900 dark:text-slate-100 rounded-lg px-2 py-1.5 font-semibold focus:outline-none cursor-pointer hover:border-stone-300 dark:hover:border-white/20 focus:border-[var(--brand-primary)] transition-colors"
                             >
                               <option value="todo">To Do</option>
                               <option value="in_progress">In Progress</option>
@@ -858,8 +921,10 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
                               <option value="completed">Completed</option>
                             </select>
                             <button
+                              type="button"
                               onClick={() => onUpdateTaskStatus(task.id, getNextStatus(task.status))}
-                              className="p-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 hover:text-indigo-600 dark:hover:text-indigo-400 text-slate-500 dark:text-slate-400 rounded-lg border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer shrink-0"
+                              aria-label={task.status === 'completed' ? `Reopen task ${task.title}` : `Advance ${task.title} to ${getStatusLabel(getNextStatus(task.status))}`}
+                              className="p-1.5 bg-[#FAF9F6] dark:bg-[#0F131B] hover:bg-stone-100 dark:hover:bg-white/[0.06] text-stone-600 dark:text-slate-400 hover:text-stone-900 dark:hover:text-white rounded-lg border border-stone-200/80 dark:border-white/[0.08] transition-colors cursor-pointer shrink-0"
                               title={task.status === 'completed' ? 'Reopen as To Do' : `Advance to ${getStatusLabel(getNextStatus(task.status))}`}
                             >
                               {task.status === 'completed' ? (
@@ -879,7 +944,7 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
-                        className="h-28 rounded-xl border border-dashed border-slate-300 dark:border-slate-800/80 flex flex-col items-center justify-center text-slate-500 dark:text-slate-400 text-[11px] gap-1 p-3 text-center"
+                        className="h-28 rounded-xl border border-dashed border-stone-300 dark:border-white/[0.08] flex flex-col items-center justify-center text-stone-500 dark:text-slate-400 text-[11px] gap-1 p-3 text-center"
                       >
                         <CheckSquare className="w-4 h-4 opacity-40" />
                         <span>No tasks in {col.label.toLowerCase()}</span>
@@ -898,7 +963,7 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
         /* ========================================================================= */
         <div className="space-y-3">
           {/* Interactive Status Filter Tabs */}
-          <div className="bg-white dark:bg-[#10192e] border border-slate-200/90 dark:border-[#1e2c4a] rounded-2xl p-2.5 shadow-xs flex items-center justify-between gap-2 flex-wrap">
+          <div className="bg-white dark:bg-[#131720] border border-stone-200/80 dark:border-white/[0.08] rounded-2xl p-2.5 shadow-2xs flex items-center justify-between gap-2 flex-wrap">
             <div className="flex items-center gap-1.5 overflow-x-auto py-0.5">
               {[
                 { id: 'all', label: 'All Tasks', count: summaryStats.total },
@@ -913,16 +978,16 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
                   <button
                     key={tab.id}
                     onClick={() => setStatusFilter(tab.id as any)}
-                    className={`px-3 py-1.5 rounded-xl font-bold text-xs transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap ${
+                    className={`px-3 py-1.5 rounded-xl font-semibold text-xs transition-colors flex items-center gap-2 cursor-pointer whitespace-nowrap ${
                       isActive
-                        ? 'bg-indigo-600 text-white shadow-xs'
-                        : 'bg-slate-50 dark:bg-[#15223c] text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#1e2c4a] border border-slate-200 dark:border-slate-700'
+                        ? 'bg-stone-900 dark:bg-white text-white dark:text-stone-900'
+                        : 'bg-[#FAF9F6] dark:bg-[#0F131B] text-stone-600 dark:text-slate-300 hover:text-stone-900 dark:hover:text-white border border-stone-200/80 dark:border-white/[0.08]'
                     }`}
                   >
                     <span>{tab.label}</span>
                     <span
-                      className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono font-bold ${
-                        isActive ? 'bg-white/20 text-white' : 'bg-white dark:bg-[#0B132B] text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700'
+                      className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono font-semibold tabular-nums ${
+                        isActive ? 'bg-white/20 dark:bg-stone-900/15 text-white dark:text-stone-900' : 'bg-white dark:bg-[#181D28] text-stone-600 dark:text-slate-400 border border-stone-200/80 dark:border-white/[0.08]'
                       }`}
                     >
                       {tab.count}
@@ -931,13 +996,13 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
                 );
               })}
             </div>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono hidden sm:block">
+            <div className="text-[11px] text-stone-500 dark:text-slate-400 font-mono hidden sm:block">
               Click status icon to toggle complete
             </div>
           </div>
 
           {/* Column Header Guide on Desktop */}
-          <div className="hidden lg:grid grid-cols-12 gap-3 px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+          <div className="hidden lg:grid grid-cols-12 gap-3 px-4 py-2 text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-slate-400">
             <div className="col-span-1">Status</div>
             <div className="col-span-2">Urgency & Risk</div>
             <div className="col-span-3">Task Title & Details</div>
@@ -955,28 +1020,26 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
                 <motion.div
                   layout
                   key={task.id}
-                  initial={{ opacity: 0, x: -24, y: -6, scale: 0.98 }}
-                  animate={{ opacity: 1, x: 0, y: 0, scale: 1 }}
+                  initial={{ opacity: 0, x: -16, y: -4 }}
+                  animate={{ opacity: 1, x: 0, y: 0 }}
                   exit={{
                     opacity: 0,
-                    x: 32,
-                    scale: 0.96,
-                    transition: { duration: 0.22, ease: 'easeOut' },
+                    x: 24,
+                    transition: { duration: 0.18, ease: 'easeOut' },
                   }}
                   transition={{
                     layout: { type: 'spring', stiffness: 350, damping: 28 },
                     opacity: { duration: 0.2 },
-                    x: { duration: 0.22 },
-                    scale: { duration: 0.2 },
+                    x: { duration: 0.2 },
                   }}
-                  className={`bg-white dark:bg-[#15223c] border rounded-xl p-3.5 shadow-2xs hover:shadow-xs transition-shadow group relative ${
+                  className={`bg-white dark:bg-[#131720] border rounded-xl p-3.5 shadow-2xs transition-colors group relative ${
                     task.status === 'completed'
-                      ? 'bg-slate-50/70 dark:bg-slate-900/40 border-slate-200 dark:border-slate-800'
+                      ? 'bg-stone-50/70 dark:bg-[#0F131B] border-stone-200/80 dark:border-white/[0.08]'
                       : urgency.level === 'critical'
-                      ? 'bg-rose-50/40 dark:bg-rose-950/20 border-rose-200/90 dark:border-rose-800/80'
+                      ? 'bg-rose-50/40 dark:bg-rose-950/20 border-rose-200/90 dark:border-rose-800/60'
                       : urgency.level === 'elevated'
-                      ? 'bg-amber-50/40 dark:bg-amber-950/20 border-amber-200/90 dark:border-amber-800/80'
-                      : 'border-slate-200 dark:border-slate-700/80 hover:border-indigo-300 dark:hover:border-indigo-500/60'
+                      ? 'bg-amber-50/40 dark:bg-amber-950/20 border-amber-200/90 dark:border-amber-800/60'
+                      : 'border-stone-200/80 dark:border-white/[0.08] hover:border-stone-300 dark:hover:border-white/20'
                   } ${urgency.badgeColors.leftBorder}`}
                 >
                   <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-center">
@@ -984,14 +1047,16 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
                     <div className="col-span-1 flex items-center gap-2">
                       <div className="relative flex items-center justify-center">
                         <button
+                          type="button"
                           onClick={() => handleToggleComplete(task.id, task.status)}
-                          className="cursor-pointer p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors shrink-0"
+                          aria-label={task.status === 'completed' ? `Reopen task ${task.title}` : `Mark ${task.title} as completed`}
+                          className="cursor-pointer p-1 rounded-lg hover:bg-stone-100 dark:hover:bg-white/[0.06] text-stone-400 hover:text-[var(--brand-primary)] transition-colors shrink-0"
                           title={task.status === 'completed' ? 'Reopen Task (Set to To Do)' : 'Mark Task as Completed'}
                         >
                           {task.status === 'completed' ? (
                             <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
                           ) : (
-                            <Circle className="w-5 h-5 text-slate-300 dark:text-slate-600 group-hover:text-indigo-500 transition-colors" />
+                            <Circle className="w-5 h-5 text-stone-300 dark:text-slate-600 group-hover:text-[var(--brand-primary)] transition-colors" />
                           )}
                         </button>
 
@@ -1018,7 +1083,7 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
                           </div>
                         )}
                       </div>
-                      <span className="lg:hidden text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                      <span className="lg:hidden text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-slate-400">
                         {getStatusLabel(task.status)}
                       </span>
                     </div>
@@ -1027,7 +1092,7 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
                     <div className="col-span-2">
                       <div className="flex flex-col gap-1">
                         <div
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[10px] font-bold border w-fit ${urgency.badgeColors.bg} ${urgency.badgeColors.border} ${urgency.badgeColors.text}`}
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[10px] font-semibold border w-fit ${urgency.badgeColors.bg} ${urgency.badgeColors.border} ${urgency.badgeColors.text}`}
                           title={urgency.reasons.join(' • ')}
                         >
                           {urgency.level === 'critical' ? (
@@ -1042,7 +1107,7 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
                           <span className="truncate max-w-[130px]">{urgency.badgeLabel}</span>
                         </div>
                         {urgency.isUrgent && (
-                          <span className="text-[10px] text-slate-500 dark:text-slate-400 leading-tight line-clamp-1">
+                          <span className="text-[10px] text-stone-500 dark:text-slate-400 leading-tight line-clamp-1">
                             {urgency.primaryReason}
                           </span>
                         )}
@@ -1052,20 +1117,20 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
                     {/* Title & Description */}
                     <div className="col-span-3">
                       <span
-                        className={`font-bold text-xs block leading-snug ${
+                        className={`font-semibold text-xs block leading-snug ${
                           task.status === 'completed'
-                            ? 'line-through text-slate-400 dark:text-slate-500 font-medium'
-                            : 'text-slate-900 dark:text-slate-100'
+                            ? 'line-through text-stone-400 dark:text-slate-500 font-medium'
+                            : 'text-stone-900 dark:text-slate-100'
                         }`}
                       >
                         {task.title}
                       </span>
                       {task.description && (
-                        <span className="text-[11px] text-slate-500 dark:text-slate-400 block line-clamp-1 mt-0.5 font-normal">
+                        <span className="text-[11px] text-stone-500 dark:text-slate-400 block line-clamp-1 mt-0.5 font-normal">
                           {task.description}
                         </span>
                       )}
-                      <span className="text-[10px] text-slate-400 lg:hidden mt-1 block">
+                      <span className="text-[10px] text-stone-400 lg:hidden mt-1 block">
                         Category: {task.category}
                       </span>
                     </div>
@@ -1079,23 +1144,17 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
                               onSelectAdvisor(urgency.advisor, urgency.advisorType);
                             }
                           }}
-                          className="flex items-center gap-1 text-slate-800 dark:text-slate-200 hover:text-indigo-600 dark:hover:text-indigo-400 font-semibold text-xs text-left cursor-pointer group/adv truncate max-w-[130px]"
+                          className="flex items-center gap-1 text-stone-800 dark:text-slate-200 hover:text-[var(--brand-primary)] font-semibold text-xs text-left cursor-pointer group/adv truncate max-w-[140px]"
                         >
-                          <User className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+                          <User className="w-3.5 h-3.5 text-[var(--brand-primary)] shrink-0" />
                           <span className="group-hover/adv:underline truncate">{task.assignedAdvisorName}</span>
-                          <span
-                            className={`text-[9px] font-mono px-1 py-0.2 rounded shrink-0 ${
-                              task.team === 'stationed'
-                                ? 'bg-sky-100 dark:bg-sky-950/70 text-sky-700 dark:text-sky-300'
-                                : 'bg-indigo-100 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300'
-                            }`}
-                          >
-                            {task.team === 'stationed' ? 'ST' : 'VT'}
+                          <span className="text-[10px] font-mono text-stone-400 dark:text-slate-500 shrink-0">
+                            · {task.team === 'stationed' ? 'ST' : 'VT'}
                           </span>
                         </button>
                         {urgency.advisorKpi > 0 && (
                           <span
-                            className={`text-[9px] font-mono font-bold px-1.5 py-0.2 rounded border shrink-0 ${
+                            className={`text-[9px] font-mono font-semibold tabular-nums px-1.5 py-0.5 rounded border shrink-0 ${
                               urgency.advisorKpi < 75
                                 ? 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800'
                                 : urgency.advisorKpi < 85
@@ -1112,12 +1171,12 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
                     {/* Priority */}
                     <div className="col-span-1">
                       <span
-                        className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase inline-block ${
+                        className={`px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase inline-block ${
                           task.priority === 'urgent'
                             ? 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800'
                             : task.priority === 'high'
                             ? 'bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800'
-                            : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700'
+                            : 'bg-[#FAF9F6] dark:bg-[#0F131B] text-stone-700 dark:text-slate-300 border border-stone-200/80 dark:border-white/[0.08]'
                         }`}
                       >
                         {task.priority}
@@ -1125,15 +1184,15 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
                     </div>
 
                     {/* Due Date & Proximity */}
-                    <div className="col-span-1 font-mono text-[11px]">
-                      <span className="text-slate-800 dark:text-slate-200 block text-xs">{task.dueDate}</span>
+                    <div className="col-span-1 font-mono tabular-nums text-[11px]">
+                      <span className="text-stone-800 dark:text-slate-200 block text-xs">{task.dueDate}</span>
                       <span
                         className={`text-[10px] font-semibold block ${
                           urgency.daysDiff < 0
-                            ? 'text-rose-600 dark:text-rose-400 font-bold'
+                            ? 'text-rose-600 dark:text-rose-400'
                             : urgency.daysDiff === 0
-                            ? 'text-amber-600 dark:text-amber-400 font-bold'
-                            : 'text-slate-500 dark:text-slate-400'
+                            ? 'text-amber-600 dark:text-amber-400'
+                            : 'text-stone-500 dark:text-slate-400'
                         }`}
                       >
                         {urgency.dueText}
@@ -1146,7 +1205,7 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
                         <select
                           value={task.status}
                           onChange={(e) => onUpdateTaskStatus(task.id, e.target.value as any)}
-                          className="w-full bg-slate-50 dark:bg-[#10192e] border border-slate-200 dark:border-slate-700 text-[11px] text-slate-800 dark:text-slate-200 rounded-lg px-2 py-1 font-semibold focus:outline-none cursor-pointer hover:border-indigo-400 focus:border-indigo-500 transition-colors shadow-2xs"
+                          className="w-full bg-[#FAF9F6] dark:bg-[#0F131B] border border-stone-200/80 dark:border-white/[0.08] text-[11px] text-stone-800 dark:text-slate-200 rounded-lg px-2 py-1 font-semibold focus:outline-none cursor-pointer hover:border-stone-300 dark:hover:border-white/20 focus:border-[var(--brand-primary)] transition-colors"
                         >
                           <option value="todo">To Do</option>
                           <option value="in_progress">In Progress</option>
@@ -1154,8 +1213,10 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
                           <option value="completed">Done</option>
                         </select>
                         <button
+                          type="button"
                           onClick={() => onUpdateTaskStatus(task.id, getNextStatus(task.status))}
-                          className="p-1 bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 hover:text-indigo-600 dark:hover:text-indigo-400 text-slate-500 dark:text-slate-400 rounded-lg border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer shrink-0"
+                          aria-label={task.status === 'completed' ? `Reopen task ${task.title}` : `Advance ${task.title} to ${getStatusLabel(getNextStatus(task.status))}`}
+                          className="p-1 bg-[#FAF9F6] dark:bg-[#0F131B] hover:bg-stone-100 dark:hover:bg-white/[0.06] text-stone-500 dark:text-slate-400 hover:text-stone-900 dark:hover:text-white rounded-lg border border-stone-200/80 dark:border-white/[0.08] transition-colors cursor-pointer shrink-0"
                           title={task.status === 'completed' ? 'Reopen to To Do' : `Advance to ${getStatusLabel(getNextStatus(task.status))}`}
                         >
                           {task.status === 'completed' ? (
@@ -1170,8 +1231,10 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
                     {/* Action */}
                     <div className="col-span-1 text-center flex justify-center">
                       <button
+                        type="button"
                         onClick={() => onDeleteTask(task.id)}
-                        className="p-1.5 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg transition-colors cursor-pointer"
+                        aria-label={`Delete task ${task.title}`}
+                        className="p-1.5 text-stone-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg transition-colors cursor-pointer"
                         title="Delete Task"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -1188,11 +1251,11 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
-                className="p-12 text-center bg-white dark:bg-[#10192e] border border-dashed border-slate-200 dark:border-slate-800 rounded-2xl flex flex-col items-center justify-center gap-3 text-slate-500 dark:text-slate-400 text-xs shadow-2xs"
+                className="p-12 text-center bg-white dark:bg-[#131720] border border-dashed border-stone-200/80 dark:border-white/[0.08] rounded-2xl flex flex-col items-center justify-center gap-3 text-stone-500 dark:text-slate-400 text-xs"
               >
-                <EditorialIllustration variant="target" size="md" />
-                <p className="font-semibold text-slate-700 dark:text-slate-300">No tasks found matching current filters</p>
-                <p className="text-slate-400 dark:text-slate-500 text-[11px]">Try switching status tabs or resetting urgency filters</p>
+                <EditorialIllustration variant="tasks" size="md" />
+                <p className="font-semibold text-stone-800 dark:text-slate-200">No tasks found matching current filters</p>
+                <p className="text-stone-400 dark:text-slate-500 text-[11px]">Try switching status tabs or resetting urgency filters</p>
               </motion.div>
             )}
           </div>
@@ -1208,28 +1271,35 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+            onClick={() => setIsModalOpen(false)}
+            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4"
           >
             <motion.div
-              initial={{ opacity: 0, scale: 0.94, y: 12 }}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Assign New Task"
+              initial={{ opacity: 0, scale: 0.96, y: 8 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.94, y: 12 }}
-              transition={{ type: 'spring', stiffness: 400, damping: 30 }}
-              className="bg-white dark:bg-[#10192e] border border-slate-200 dark:border-[#1e2c4a] rounded-2xl max-w-lg w-full p-6 shadow-2xl relative"
+              exit={{ opacity: 0, scale: 0.96, y: 8 }}
+              transition={{ duration: 0.2, ease: 'easeOut' }}
+              onClick={(e) => e.stopPropagation()}
+              className="bg-white dark:bg-[#131720] border border-stone-200/80 dark:border-white/[0.08] rounded-2xl max-w-lg w-full p-6 shadow-2xl relative"
             >
-              <div className="flex items-center justify-between mb-4 border-b border-slate-100 dark:border-slate-800 pb-3">
-                <div className="flex items-center gap-2">
-                  <div className="p-2 bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 text-indigo-600 dark:text-indigo-400 rounded-xl">
+              <div className="flex items-center justify-between mb-4 border-b border-stone-200/80 dark:border-white/[0.08] pb-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="p-2 bg-[#FAF9F6] dark:bg-[#181D28] border border-stone-200/80 dark:border-white/[0.08] text-[var(--brand-primary)] rounded-xl">
                     <Plus className="w-4 h-4" />
                   </div>
                   <div>
-                    <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">Assign New Task</h3>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">Set operational goals for advisors</p>
+                    <h3 className="text-base font-bold text-stone-900 dark:text-white">Assign New Task</h3>
+                    <p className="text-[11px] text-stone-500 dark:text-slate-400">Set operational goals for advisors</p>
                   </div>
                 </div>
                 <button
+                  type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
+                  aria-label="Close new task modal"
+                  className="p-1.5 text-stone-400 hover:text-stone-700 dark:hover:text-white hover:bg-stone-100 dark:hover:bg-white/[0.06] rounded-lg transition-colors cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -1237,35 +1307,35 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
 
               <form onSubmit={handleCreateTask} className="space-y-4 text-xs">
                 <div>
-                  <label className="block text-slate-700 dark:text-slate-300 font-semibold mb-1">Task Title *</label>
+                  <label className="block text-stone-700 dark:text-slate-300 font-semibold mb-1">Task Title *</label>
                   <input
                     type="text"
                     required
                     placeholder="e.g., Complete 150 Reach Calls Sprint"
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
-                    className="w-full bg-white dark:bg-[#15223c] border border-slate-200 dark:border-[#24355a] rounded-lg p-2.5 text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-indigo-500 shadow-2xs font-medium"
+                    className="w-full bg-[#FAF9F6] dark:bg-[#0F131B] border border-stone-200/80 dark:border-white/[0.08] rounded-lg p-2.5 text-stone-900 dark:text-slate-100 placeholder-stone-400 dark:placeholder-slate-500 focus:outline-none focus:border-[var(--brand-primary)] font-medium"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-slate-700 dark:text-slate-300 font-semibold mb-1">Description</label>
+                  <label className="block text-stone-700 dark:text-slate-300 font-semibold mb-1">Description</label>
                   <textarea
                     rows={2}
                     placeholder="Specific goals or guidelines..."
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
-                    className="w-full bg-white dark:bg-[#15223c] border border-slate-200 dark:border-[#24355a] rounded-lg p-2.5 text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-indigo-500 shadow-2xs font-medium"
+                    className="w-full bg-[#FAF9F6] dark:bg-[#0F131B] border border-stone-200/80 dark:border-white/[0.08] rounded-lg p-2.5 text-stone-900 dark:text-slate-100 placeholder-stone-400 dark:placeholder-slate-500 focus:outline-none focus:border-[var(--brand-primary)] font-medium"
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-slate-700 dark:text-slate-300 font-semibold mb-1">Target Team</label>
+                    <label className="block text-stone-700 dark:text-slate-300 font-semibold mb-1">Target Team</label>
                     <select
                       value={team}
                       onChange={(e) => setTeam(e.target.value as TeamType)}
-                      className="w-full bg-white dark:bg-[#15223c] border border-slate-200 dark:border-[#24355a] rounded-lg p-2.5 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-indigo-500 cursor-pointer shadow-2xs font-medium"
+                      className="w-full bg-[#FAF9F6] dark:bg-[#0F131B] border border-stone-200/80 dark:border-white/[0.08] rounded-lg p-2.5 text-stone-900 dark:text-slate-100 focus:outline-none focus:border-[var(--brand-primary)] cursor-pointer font-medium"
                     >
                       <option value="stationed">Stationed Team</option>
                       <option value="virtual">Virtual Team</option>
@@ -1273,11 +1343,11 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
                   </div>
 
                   <div>
-                    <label className="block text-slate-700 dark:text-slate-300 font-semibold mb-1">Assigned Advisor</label>
+                    <label className="block text-stone-700 dark:text-slate-300 font-semibold mb-1">Assigned Advisor</label>
                     <select
                       value={assignedAdvisorId}
                       onChange={(e) => setAssignedAdvisorId(e.target.value)}
-                      className="w-full bg-white dark:bg-[#15223c] border border-slate-200 dark:border-[#24355a] rounded-lg p-2.5 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-indigo-500 cursor-pointer shadow-2xs font-medium"
+                      className="w-full bg-[#FAF9F6] dark:bg-[#0F131B] border border-stone-200/80 dark:border-white/[0.08] rounded-lg p-2.5 text-stone-900 dark:text-slate-100 focus:outline-none focus:border-[var(--brand-primary)] cursor-pointer font-medium"
                     >
                       <option value="">Select Advisor</option>
                       {team === 'stationed'
@@ -1297,11 +1367,11 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
 
                 <div className="grid grid-cols-3 gap-3">
                   <div>
-                    <label className="block text-slate-700 dark:text-slate-300 font-semibold mb-1">Category</label>
+                    <label className="block text-stone-700 dark:text-slate-300 font-semibold mb-1">Category</label>
                     <select
                       value={category}
                       onChange={(e) => setCategory(e.target.value as any)}
-                      className="w-full bg-white dark:bg-[#15223c] border border-slate-200 dark:border-[#24355a] rounded-lg p-2 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-indigo-500 cursor-pointer shadow-2xs font-medium"
+                      className="w-full bg-[#FAF9F6] dark:bg-[#0F131B] border border-stone-200/80 dark:border-white/[0.08] rounded-lg p-2 text-stone-900 dark:text-slate-100 focus:outline-none focus:border-[var(--brand-primary)] cursor-pointer font-medium"
                     >
                       <option value="Calling Push">Calling Push</option>
                       <option value="Exam Preparation">Exam Prep</option>
@@ -1312,11 +1382,11 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
                   </div>
 
                   <div>
-                    <label className="block text-slate-700 dark:text-slate-300 font-semibold mb-1">Priority</label>
+                    <label className="block text-stone-700 dark:text-slate-300 font-semibold mb-1">Priority</label>
                     <select
                       value={priority}
                       onChange={(e) => setPriority(e.target.value as any)}
-                      className="w-full bg-white dark:bg-[#15223c] border border-slate-200 dark:border-[#24355a] rounded-lg p-2 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-indigo-500 cursor-pointer shadow-2xs font-medium"
+                      className="w-full bg-[#FAF9F6] dark:bg-[#0F131B] border border-stone-200/80 dark:border-white/[0.08] rounded-lg p-2 text-stone-900 dark:text-slate-100 focus:outline-none focus:border-[var(--brand-primary)] cursor-pointer font-medium"
                     >
                       <option value="low">Low</option>
                       <option value="medium">Medium</option>
@@ -1326,27 +1396,27 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
                   </div>
 
                   <div>
-                    <label className="block text-slate-700 dark:text-slate-300 font-semibold mb-1">Due Date</label>
+                    <label className="block text-stone-700 dark:text-slate-300 font-semibold mb-1">Due Date</label>
                     <input
                       type="date"
                       value={dueDate}
                       onChange={(e) => setDueDate(e.target.value)}
-                      className="w-full bg-white dark:bg-[#15223c] border border-slate-200 dark:border-[#24355a] rounded-lg p-2 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-indigo-500 cursor-pointer shadow-2xs font-medium"
+                      className="w-full bg-[#FAF9F6] dark:bg-[#0F131B] border border-stone-200/80 dark:border-white/[0.08] rounded-lg p-2 text-stone-900 dark:text-slate-100 focus:outline-none focus:border-[var(--brand-primary)] cursor-pointer font-medium"
                     />
                   </div>
                 </div>
 
-                <div className="flex justify-end gap-2 pt-4 border-t border-slate-100 dark:border-slate-800">
+                <div className="flex justify-end gap-2 pt-4 border-t border-stone-200/80 dark:border-white/[0.08]">
                   <button
                     type="button"
                     onClick={() => setIsModalOpen(false)}
-                    className="bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold px-4 py-2 rounded-lg transition-colors cursor-pointer"
+                    className="bg-[#FAF9F6] dark:bg-[#0F131B] hover:bg-stone-100 dark:hover:bg-white/[0.06] text-stone-700 dark:text-slate-300 border border-stone-200/80 dark:border-white/[0.08] font-semibold px-4 py-2 rounded-lg transition-colors cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-4 py-2 rounded-lg shadow-sm transition-all cursor-pointer active:scale-95"
+                    className="bg-stone-900 hover:bg-stone-800 dark:bg-white dark:hover:bg-stone-200 text-white dark:text-stone-900 font-semibold px-4 py-2 rounded-lg transition-colors cursor-pointer"
                   >
                     Create Task
                   </button>

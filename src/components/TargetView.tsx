@@ -1,28 +1,32 @@
 import React, { useState, useMemo } from 'react';
 import { motion } from 'motion/react';
 import {
-  Target,
-  TrendingUp,
-  AlertTriangle,
-  CheckCircle2,
   Search,
   ArrowUpDown,
-  Edit2,
   Check,
   X,
   ChevronRight,
-  RotateCcw
+  RotateCcw,
+  Download,
+  Award,
+  Sparkles
 } from 'lucide-react';
 import { StationedAdvisor, VirtualAdvisor } from '../types';
-import { AnimatedCounter } from './AnimatedCounter';
-import { MonthlyTargetPlanner } from './MonthlyTargetPlanner';
+import {
+  DECEMBER_2026_TARGETS,
+  TARGET_MONTH_LABEL,
+  TargetDivisionGroup,
+  getKpiSlabStatus,
+  getMonthlyTargetForAdvisor,
+  matchesTargetTier,
+  MonthlyTargetTier,
+} from '../data/monthlyTargets';
 import { EditorialIllustration } from './EditorialIllustration';
+import { HeroHorizonScene, QuotaBossCard, TargetJourneyMap } from './ClaudeMotionKit';
 
 interface TargetViewProps {
   stationedAdvisors: StationedAdvisor[];
   virtualAdvisors: VirtualAdvisor[];
-  onUpdateStationed: (updated: StationedAdvisor) => void;
-  onUpdateVirtual: (updated: VirtualAdvisor) => void;
   onBatchUpdateTargets: (
     updates: Array<{ id: string; division: 'stationed' | 'virtual'; salesTarget: number; callTarget: number }>
   ) => void;
@@ -54,8 +58,6 @@ interface UnifiedTargetRow {
 export const TargetView: React.FC<TargetViewProps> = ({
   stationedAdvisors,
   virtualAdvisors,
-  onUpdateStationed,
-  onUpdateVirtual,
   onBatchUpdateTargets,
   onSelectAdvisor,
   onShowToast,
@@ -65,14 +67,7 @@ export const TargetView: React.FC<TargetViewProps> = ({
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [sortBy, setSortBy] = useState<SortKey>('attainment');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
-
-  // Inline target editing state
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [editingSalesValue, setEditingSalesValue] = useState<string>('');
-  const [editingCallsValue, setEditingCallsValue] = useState<string>('');
-  const [spotlightAdvisorId, setSpotlightAdvisorId] = useState<string>('');
-  const [spotlightDivision, setSpotlightDivision] = useState<DivisionFilter>('all');
-  const [spotlightSubTeam, setSpotlightSubTeam] = useState<string>('all');
+  const [matrixTeamFilter, setMatrixTeamFilter] = useState<'all' | TargetDivisionGroup>('all');
 
   // Build unified rows
   const allRows = useMemo<UnifiedTargetRow[]>(() => {
@@ -174,25 +169,6 @@ export const TargetView: React.FC<TargetViewProps> = ({
       });
   }, [allRows, divisionFilter, subTeamFilter, searchQuery, sortBy, sortDir]);
 
-  // Summary totals for active filter
-  const summary = useMemo(() => {
-    const totalTarget = filteredRows.reduce((acc, r) => acc + r.salesTarget, 0);
-    const totalAchieved = filteredRows.reduce((acc, r) => acc + r.achievedSales, 0);
-    const totalGap = Math.max(0, totalTarget - totalAchieved);
-    const attainmentPct = totalTarget > 0 ? (totalAchieved / totalTarget) * 100 : 0;
-    const onTrackCount = filteredRows.filter((r) => r.salesTarget > 0 && r.attainmentPct >= 50).length;
-    const withTargetCount = filteredRows.filter((r) => r.salesTarget > 0).length;
-
-    return {
-      totalTarget,
-      totalAchieved,
-      totalGap,
-      attainmentPct,
-      onTrackCount,
-      withTargetCount,
-    };
-  }, [filteredRows]);
-
   // Main Team (Station vs Virtual) breakdown
   const mainTeamBreakdown = useMemo(() => {
     const divisions: Array<{ key: 'stationed' | 'virtual'; label: string }> = [
@@ -252,96 +228,131 @@ export const TargetView: React.FC<TargetViewProps> = ({
     }
   };
 
-  const startEditing = (row: UnifiedTargetRow, e: React.MouseEvent) => {
-    e.stopPropagation();
-    setEditingId(row.id);
-    setEditingSalesValue(String(row.salesTarget));
-    setEditingCallsValue(String(row.callTarget));
+  const filteredSummary = useMemo(() => {
+    const totalSalesTarget = filteredRows.reduce((acc, r) => acc + r.salesTarget, 0);
+    const totalAchievedSales = filteredRows.reduce((acc, r) => acc + r.achievedSales, 0);
+    const attainmentPct = totalSalesTarget > 0 ? (totalAchievedSales / totalSalesTarget) * 100 : 0;
+    return {
+      totalSalesTarget,
+      totalAchievedSales,
+      attainmentPct,
+    };
+  }, [filteredRows]);
+
+  const handleExportTargetsCsv = () => {
+    const headers = [
+      'Employee ID',
+      'Advisor Name',
+      'Division',
+      'Sub-Team',
+      'Sales Target (BDT)',
+      'Achieved Sales (BDT)',
+      'Sales Attainment (%)',
+      'Remaining Gap (BDT)',
+      'Call Target',
+      'Achieved Calls',
+      'Call Attainment (%)',
+    ];
+    const csvRows = filteredRows.map((row) => {
+      const callPct = row.callTarget > 0 ? ((row.achievedCalls / row.callTarget) * 100).toFixed(1) : '0.0';
+      return [
+        `"${row.employeeId}"`,
+        `"${row.advisorName.replace(/"/g, '""')}"`,
+        `"${row.division}"`,
+        `"${row.subTeam}"`,
+        row.salesTarget,
+        row.achievedSales,
+        row.attainmentPct.toFixed(1),
+        row.remainingGap,
+        row.callTarget,
+        row.achievedCalls,
+        callPct,
+      ].join(',');
+    });
+    const csv = [headers.join(','), ...csvRows].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `kaizen_targets_${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    onShowToast?.(`Exported ${filteredRows.length} advisor target records to CSV`, 'success');
   };
 
-  const cancelEditing = (e?: React.SyntheticEvent) => {
-    e?.stopPropagation();
-    setEditingId(null);
-    setEditingSalesValue('');
-    setEditingCallsValue('');
-  };
-
-  const saveEditing = (row: UnifiedTargetRow, e?: React.SyntheticEvent) => {
-    e?.stopPropagation();
-    const numericSales = Math.max(0, Math.round(Number(editingSalesValue.replace(/[^0-9.]/g, '')) || 0));
-    const numericCalls = Math.max(0, Math.round(Number(editingCallsValue.replace(/[^0-9.]/g, '')) || 0));
-    if (row.division === 'stationed') {
-      onUpdateStationed({
-        ...(row.rawAdvisor as StationedAdvisor),
-        advisorSalesTarget: numericSales,
-        advisorCallTarget: numericCalls,
-      });
-    } else {
-      onUpdateVirtual({
-        ...(row.rawAdvisor as VirtualAdvisor),
-        advisorSalesTarget: numericSales,
-        advisorCallTarget: numericCalls,
-      });
-    }
-    setEditingId(null);
-    setEditingSalesValue('');
-    setEditingCallsValue('');
-    if (onShowToast) {
-      onShowToast(
-        `Updated ${row.advisorName}: ৳${numericSales.toLocaleString()} sales · ${numericCalls} calls`,
-        'success'
-      );
-    }
-  };
-
-  const handleInlineEditKeyDown = (row: UnifiedTargetRow, e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      saveEditing(row, e);
-    } else if (e.key === 'Escape') {
-      e.preventDefault();
-      cancelEditing(e);
-    }
-  };
+  const hasActiveFilters = divisionFilter !== 'all' || subTeamFilter !== 'all' || searchQuery.trim() !== '';
 
   return (
     <div className="space-y-8 sm:space-y-10">
-      {/* Top Executive Target Hero Card */}
+      {/* Advisor Target & Attainment Table (Top Section) */}
       <motion.section
         initial={{ opacity: 0, y: -8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.25 }}
-        className="bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-6 sm:p-8 shadow-xs"
+        className="main-card bg-white dark:bg-[#131720] border border-stone-200/80 dark:border-white/[0.08] rounded-2xl p-6 sm:p-8 shadow-xs"
       >
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="flex items-center gap-4 sm:gap-5 min-w-0">
-            <EditorialIllustration
-              variant="target"
-              size="sm"
-              className="hidden sm:block shrink-0"
+        {/* Compact Quiet Metadata Strip */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-4 text-xs text-stone-500 dark:text-slate-400">
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+            <span className="font-bold uppercase tracking-wider text-[11px] text-[var(--brand-primary)]">
+              {TARGET_MONTH_LABEL} Targets
+            </span>
+            <span aria-hidden="true">·</span>
+            <span className="font-mono tabular-nums">
+              <strong className="text-stone-800 dark:text-slate-200 font-semibold">{filteredRows.length}</strong>{' '}
+              {filteredRows.length === 1 ? 'advisor' : 'advisors'}
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono tabular-nums">
+            <span>
+              Quota:{' '}
+              <strong className="text-stone-800 dark:text-slate-200 font-semibold">
+                ৳{filteredSummary.totalSalesTarget.toLocaleString()}
+              </strong>
+            </span>
+            <span aria-hidden="true" className="text-stone-300 dark:text-white/15">·</span>
+            <span>
+              Achieved:{' '}
+              <strong className="text-emerald-600 dark:text-emerald-400 font-semibold">
+                ৳{filteredSummary.totalAchievedSales.toLocaleString()}
+              </strong>{' '}
+              <span className="text-stone-500 dark:text-slate-400">
+                ({filteredSummary.attainmentPct.toFixed(1)}%)
+              </span>
+            </span>
+          </div>
+        </div>
+
+        {/* Filter & Search Bar */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-stone-200/80 dark:border-white/[0.08]">
+          <div className="relative flex-1 max-w-md">
+            <Search className="w-4 h-4 text-stone-400 dark:text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search by advisor name, TE ID, or sub-team..."
+              className="w-full pl-10 pr-8 py-2 bg-[#FAF9F6] dark:bg-[#0F131B] border border-stone-200/80 dark:border-white/[0.08] rounded-xl text-xs sm:text-sm text-stone-900 dark:text-white placeholder:text-stone-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[var(--brand-primary)]"
             />
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
-                <span className="uppercase tracking-wider text-sky-600 dark:text-sky-400 font-bold">Quota & Revenue Pacing</span>
-                <span aria-hidden="true">·</span>
-                <span>{filteredRows.length} Advisors</span>
-                <span aria-hidden="true">·</span>
-                <span>{summary.withTargetCount} Assigned Targets</span>
-              </div>
-              <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight mt-1">
-                Advisor Sales Target & Attainment
-              </h2>
-              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-2xl">
-                Track individual monthly sales quotas, MTD revenue attainment, remaining quota gaps, and sub-team pacing. Click any target amount to adjust inline.
-              </p>
-            </div>
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                aria-label="Clear target advisor search"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700 dark:hover:text-white p-0.5 cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
           </div>
 
-          {/* Interactive Division Segmented Control */}
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-            <div className="flex items-center p-1 bg-slate-100 dark:bg-slate-800/80 rounded-xl border border-slate-200/80 dark:border-slate-700/80">
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Division Segmented Filter */}
+            <div className="flex items-center p-1 bg-stone-100 dark:bg-[#0F131B] rounded-xl border border-stone-200/80 dark:border-white/[0.08]">
               {(['all', 'stationed', 'virtual'] as DivisionFilter[]).map((div) => {
-                const label = div === 'all' ? 'All Divisions' : div === 'stationed' ? 'Stationed' : 'Virtual';
+                const label = div === 'all' ? 'All Teams' : div === 'stationed' ? 'Station' : 'Virtual';
                 const active = divisionFilter === div;
                 return (
                   <button
@@ -351,10 +362,10 @@ export const TargetView: React.FC<TargetViewProps> = ({
                       setDivisionFilter(div);
                       setSubTeamFilter('all');
                     }}
-                    className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                    className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                       active
-                        ? 'bg-sky-600 text-white shadow-2xs'
-                        : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                        ? 'bg-[var(--brand-primary)] text-white shadow-2xs'
+                        : 'text-stone-600 dark:text-slate-300 hover:text-stone-900 dark:hover:text-white'
                     }`}
                   >
                     {label}
@@ -362,597 +373,9 @@ export const TargetView: React.FC<TargetViewProps> = ({
                 );
               })}
             </div>
-          </div>
-        </div>
 
-        {/* 4 Summary Metric Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 mt-6 sm:mt-8">
-          <div className="bg-slate-50/70 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 rounded-xl p-5 sm:p-6">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                Total Sales Target
-              </span>
-              <Target className="w-4 h-4 text-sky-600 dark:text-sky-400" />
-            </div>
-            <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white font-mono tracking-tight mt-2">
-              <AnimatedCounter value={summary.totalTarget} prefix="৳" />
-            </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5">
-              Across {summary.withTargetCount} advisors with active quotas
-            </p>
-          </div>
-
-          <div className="bg-slate-50/70 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 rounded-xl p-5 sm:p-6">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                Achieved Sales (MTD)
-              </span>
-              <TrendingUp className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-            </div>
-            <div className="text-2xl sm:text-3xl font-black text-emerald-600 dark:text-emerald-400 font-mono tracking-tight mt-2">
-              <AnimatedCounter value={summary.totalAchieved} prefix="৳" />
-            </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5">
-              Verified final sales data
-            </p>
-          </div>
-
-          <div className="bg-slate-50/70 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 rounded-xl p-5 sm:p-6">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                Quota Attainment
-              </span>
-              {summary.attainmentPct >= 50 ? (
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-              ) : (
-                <AlertTriangle className="w-4 h-4 text-amber-500" />
-              )}
-            </div>
-            <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white font-mono tracking-tight mt-2">
-              <AnimatedCounter value={summary.attainmentPct} decimals={1} suffix="%" />
-            </div>
-            <div className="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden mt-2.5">
-              <div
-                className={`h-full rounded-full transition-all duration-500 ${
-                  summary.attainmentPct >= 80
-                    ? 'bg-emerald-500'
-                    : summary.attainmentPct >= 40
-                    ? 'bg-sky-500'
-                    : 'bg-amber-500'
-                }`}
-                style={{ width: `${Math.min(100, Math.max(2, summary.attainmentPct))}%` }}
-              />
-            </div>
-          </div>
-
-          <div className="bg-slate-50/70 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 rounded-xl p-5 sm:p-6">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                Remaining Quota Gap
-              </span>
-              <AlertTriangle className="w-4 h-4 text-rose-500" />
-            </div>
-            <div className="text-2xl sm:text-3xl font-black text-rose-600 dark:text-rose-400 font-mono tracking-tight mt-2">
-              <AnimatedCounter value={summary.totalGap} prefix="৳" />
-            </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5">
-              Needed to reach 100% team target
-            </p>
-          </div>
-        </div>
-      </motion.section>
-
-      {/* Advisor Self-Check: Personal, Sub-Team & Main Team Target Achievement Progress */}
-      {allRows.length > 0 && (() => {
-        const spotlightSubTeams = Array.from(
-          new Set(
-            allRows
-              .filter((r) => spotlightDivision === 'all' || r.division === spotlightDivision)
-              .map((r) => r.subTeam)
-              .filter(Boolean)
-          )
-        );
-
-        const spotlightFilteredRows = allRows.filter((r) => {
-          if (spotlightDivision !== 'all' && r.division !== spotlightDivision) return false;
-          if (spotlightSubTeam !== 'all' && r.subTeam.toLowerCase() !== spotlightSubTeam.toLowerCase()) return false;
-          return true;
-        });
-
-        const activeAdvisor =
-          spotlightFilteredRows.find((r) => r.id === spotlightAdvisorId) ||
-          [...spotlightFilteredRows].sort((a, b) => b.attainmentPct - a.attainmentPct)[0] ||
-          allRows[0];
-        if (!activeAdvisor) return null;
-
-        const salesPct = activeAdvisor.salesTarget > 0 ? (activeAdvisor.achievedSales / activeAdvisor.salesTarget) * 100 : 0;
-        const salesClamped = Math.min(100, Math.max(0, salesPct));
-        const callsPct = activeAdvisor.callTarget > 0 ? (activeAdvisor.achievedCalls / activeAdvisor.callTarget) * 100 : 0;
-        const callsClamped = Math.min(100, Math.max(0, callsPct));
-        const callsGap = Math.max(0, activeAdvisor.callTarget - activeAdvisor.achievedCalls);
-
-        // Main Team (Station or Virtual) totals for activeAdvisor
-        const mainTeamRows = allRows.filter((r) => r.division === activeAdvisor.division);
-        const mainTeamSalesTarget = mainTeamRows.reduce((acc, r) => acc + r.salesTarget, 0);
-        const mainTeamSalesAchieved = mainTeamRows.reduce((acc, r) => acc + r.achievedSales, 0);
-        const mainTeamSalesPct = mainTeamSalesTarget > 0 ? (mainTeamSalesAchieved / mainTeamSalesTarget) * 100 : 0;
-        const mainTeamCallTarget = mainTeamRows.reduce((acc, r) => acc + r.callTarget, 0);
-        const mainTeamCallAchieved = mainTeamRows.reduce((acc, r) => acc + r.achievedCalls, 0);
-        const mainTeamCallPct = mainTeamCallTarget > 0 ? (mainTeamCallAchieved / mainTeamCallTarget) * 100 : 0;
-
-        // Sub-Team totals for activeAdvisor (within their Main Team)
-        const subTeamRows = allRows.filter(
-          (r) =>
-            r.division === activeAdvisor.division &&
-            r.subTeam.toLowerCase() === activeAdvisor.subTeam.toLowerCase()
-        );
-        const subTeamSalesTarget = subTeamRows.reduce((acc, r) => acc + r.salesTarget, 0);
-        const subTeamSalesAchieved = subTeamRows.reduce((acc, r) => acc + r.achievedSales, 0);
-        const subTeamSalesPct = subTeamSalesTarget > 0 ? (subTeamSalesAchieved / subTeamSalesTarget) * 100 : 0;
-        const subTeamCallTarget = subTeamRows.reduce((acc, r) => acc + r.callTarget, 0);
-        const subTeamCallAchieved = subTeamRows.reduce((acc, r) => acc + r.achievedCalls, 0);
-        const subTeamCallPct = subTeamCallTarget > 0 ? (subTeamCallAchieved / subTeamCallTarget) * 100 : 0;
-
-        const getBarColor = (pct: number) =>
-          pct >= 80 ? 'bg-emerald-500' : pct >= 40 ? 'bg-sky-500' : pct > 0 ? 'bg-amber-500' : 'bg-rose-500';
-        const getTextColor = (pct: number) =>
-          pct >= 80
-            ? 'text-emerald-600 dark:text-emerald-400'
-            : pct >= 40
-            ? 'text-sky-600 dark:text-sky-400'
-            : pct > 0
-            ? 'text-amber-600 dark:text-amber-400'
-            : 'text-rose-600 dark:text-rose-400';
-
-        const mainTeamLabel = activeAdvisor.division === 'stationed' ? 'Station Team' : 'Virtual Team';
-        const advisorFirstName = activeAdvisor.advisorName.split(' ')[0];
-        const mainTeamSharePct = mainTeamSalesAchieved > 0 ? (activeAdvisor.achievedSales / mainTeamSalesAchieved) * 100 : 0;
-        const subTeamSharePct = subTeamSalesAchieved > 0 ? (activeAdvisor.achievedSales / subTeamSalesAchieved) * 100 : 0;
-
-        return (
-          <section className="bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-6 sm:p-8 shadow-xs">
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-slate-200/80 dark:border-slate-800">
-              <div>
-                <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400 flex-wrap">
-                  <span className="uppercase tracking-wider text-sky-600 dark:text-sky-400 font-bold">
-                    Advisor Progress Check
-                  </span>
-                  <span aria-hidden="true">·</span>
-                  <span className="font-mono">{activeAdvisor.employeeId}</span>
-                  <span aria-hidden="true">·</span>
-                  <span>{mainTeamLabel}</span>
-                  <span aria-hidden="true">·</span>
-                  <span>{activeAdvisor.subTeam} Sub-Team</span>
-                </div>
-                <h3 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white tracking-tight mt-1">
-                  {activeAdvisor.advisorName}&apos;s Target Achievement
-                </h3>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2.5">
-                {/* Main Team Filter (All / Station / Virtual) */}
-                <div className="flex items-center p-1 bg-slate-100 dark:bg-slate-800/80 rounded-xl border border-slate-200/80 dark:border-slate-700/80">
-                  {(['all', 'stationed', 'virtual'] as DivisionFilter[]).map((div) => {
-                    const label = div === 'all' ? 'All' : div === 'stationed' ? 'Station' : 'Virtual';
-                    const active = spotlightDivision === div;
-                    return (
-                      <button
-                        key={div}
-                        type="button"
-                        onClick={() => {
-                          setSpotlightDivision(div);
-                          setSpotlightSubTeam('all');
-                          setSpotlightAdvisorId('');
-                        }}
-                        className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
-                          active
-                            ? 'bg-sky-600 text-white shadow-2xs'
-                            : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                        }`}
-                      >
-                        {label}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* Sub-Team Filter */}
-                <select
-                  value={spotlightSubTeam}
-                  onChange={(e) => {
-                    setSpotlightSubTeam(e.target.value);
-                    setSpotlightAdvisorId('');
-                  }}
-                  aria-label="Filter Advisor by Sub-Team"
-                  className="px-3 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:border-sky-500"
-                >
-                  <option value="all">All Sub-Teams</option>
-                  {spotlightSubTeams.map((st) => (
-                    <option key={st} value={st}>
-                      {st}
-                    </option>
-                  ))}
-                </select>
-
-                {/* Advisor Selector */}
-                <select
-                  value={activeAdvisor.id}
-                  onChange={(e) => setSpotlightAdvisorId(e.target.value)}
-                  aria-label="Select Advisor to View Target Progress"
-                  className="px-3.5 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 rounded-xl text-xs sm:text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:border-sky-500"
-                >
-                  {spotlightFilteredRows.map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {r.advisorName} ({r.division === 'stationed' ? 'Station' : 'Virtual'} · {r.subTeam})
-                    </option>
-                  ))}
-                </select>
-
-                <button
-                  type="button"
-                  onClick={() => onSelectAdvisor(activeAdvisor.rawAdvisor, activeAdvisor.division)}
-                  className="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
-                >
-                  <span>Full Profile</span>
-                  <ChevronRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            </div>
-
-            {/* Row 1: Personal Sales & Call Target Achievement */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mt-6">
-              {/* Personal Sales Target Achievement */}
-              <div className="bg-slate-50/70 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 rounded-xl p-5 space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                    Personal Sales Target
-                  </span>
-                  <span className={`text-sm font-mono font-black ${getTextColor(salesPct)}`}>
-                    {activeAdvisor.salesTarget > 0 ? `${salesPct.toFixed(1)}%` : '—'}
-                  </span>
-                </div>
-
-                <div className="flex items-baseline justify-between gap-2 font-mono">
-                  <span className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
-                    ৳{activeAdvisor.achievedSales.toLocaleString()}
-                  </span>
-                  <span className="text-xs text-slate-500 dark:text-slate-400">
-                    of ৳{activeAdvisor.salesTarget.toLocaleString()} target
-                  </span>
-                </div>
-
-                <div className="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
-                  <div
-                    className={`h-full rounded-full transition-all duration-500 ${getBarColor(salesPct)}`}
-                    style={{ width: `${salesClamped}%` }}
-                  />
-                </div>
-
-                <p className="text-xs text-slate-500 dark:text-slate-400 font-mono">
-                  {activeAdvisor.salesTarget > 0
-                    ? activeAdvisor.remainingGap === 0
-                      ? '100% of monthly sales target achieved!'
-                      : `৳${activeAdvisor.remainingGap.toLocaleString()} remaining to reach 100% sales target`
-                    : 'No monthly sales target assigned yet'}
-                </p>
-              </div>
-
-              {/* Personal Call Target Achievement */}
-              <div className="bg-slate-50/70 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 rounded-xl p-5 space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                    Personal Call Target
-                  </span>
-                  <span className={`text-sm font-mono font-black ${getTextColor(callsPct)}`}>
-                    {activeAdvisor.callTarget > 0 ? `${callsPct.toFixed(0)}%` : '—'}
-                  </span>
-                </div>
-
-                <div className="flex items-baseline justify-between gap-2 font-mono">
-                  <span className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
-                    {activeAdvisor.achievedCalls} calls
-                  </span>
-                  <span className="text-xs text-slate-500 dark:text-slate-400">
-                    of {activeAdvisor.callTarget} call target
-                  </span>
-                </div>
-
-                <div className="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
-                  <div
-                    className={`h-full rounded-full transition-all duration-500 ${getBarColor(callsPct)}`}
-                    style={{ width: `${callsClamped}%` }}
-                  />
-                </div>
-
-                <p className="text-xs text-slate-500 dark:text-slate-400 font-mono">
-                  {activeAdvisor.callTarget > 0
-                    ? callsGap === 0
-                      ? '100% of call reach target achieved!'
-                      : `${callsGap} more calls needed to reach 100% call target`
-                    : 'No call target assigned yet'}
-                </p>
-              </div>
-            </div>
-
-            {/* Row 2: Main Team (Station / Virtual) & Sub-Team Target Progress */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mt-5">
-              {/* Main Team Target Progress */}
-              <div className="bg-slate-50/70 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 rounded-xl p-5 space-y-3">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                      Main Team · {mainTeamLabel}
-                    </span>
-                    <span className="ml-2 text-[11px] font-mono text-slate-400">
-                      ({mainTeamRows.length} advisors)
-                    </span>
-                  </div>
-                  <span className={`text-sm font-mono font-black ${getTextColor(mainTeamSalesPct)}`}>
-                    {mainTeamSalesTarget > 0 ? `${mainTeamSalesPct.toFixed(1)}%` : '—'}
-                  </span>
-                </div>
-
-                <div className="flex items-baseline justify-between gap-2 font-mono">
-                  <span className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
-                    ৳{mainTeamSalesAchieved.toLocaleString()}
-                  </span>
-                  <span className="text-xs text-slate-500 dark:text-slate-400">
-                    of ৳{mainTeamSalesTarget.toLocaleString()} team sales
-                  </span>
-                </div>
-
-                <div className="w-full h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
-                  <div
-                    className={`h-full rounded-full transition-all duration-500 ${getBarColor(mainTeamSalesPct)}`}
-                    style={{ width: `${Math.min(100, Math.max(0, mainTeamSalesPct))}%` }}
-                  />
-                </div>
-
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-200/70 dark:border-slate-700/70">
-                  <span>
-                    Calls: <strong className="text-slate-700 dark:text-slate-200">{mainTeamCallAchieved.toLocaleString()}</strong> / {mainTeamCallTarget.toLocaleString()}{' '}
-                    <span className={`font-bold ${getTextColor(mainTeamCallPct)}`}>
-                      ({mainTeamCallTarget > 0 ? `${mainTeamCallPct.toFixed(0)}%` : '—'})
-                    </span>
-                  </span>
-                  <span>
-                    {advisorFirstName}&apos;s Share:{' '}
-                    <strong className="text-sky-600 dark:text-sky-400">{mainTeamSharePct.toFixed(1)}%</strong>
-                  </span>
-                </div>
-              </div>
-
-              {/* Sub-Team Target Progress */}
-              <div className="bg-slate-50/70 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 rounded-xl p-5 space-y-3">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                      Sub-Team · {activeAdvisor.subTeam}
-                    </span>
-                    <span className="ml-2 text-[11px] font-mono text-slate-400">
-                      ({subTeamRows.length} {subTeamRows.length === 1 ? 'advisor' : 'advisors'})
-                    </span>
-                  </div>
-                  <span className={`text-sm font-mono font-black ${getTextColor(subTeamSalesPct)}`}>
-                    {subTeamSalesTarget > 0 ? `${subTeamSalesPct.toFixed(1)}%` : '—'}
-                  </span>
-                </div>
-
-                <div className="flex items-baseline justify-between gap-2 font-mono">
-                  <span className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
-                    ৳{subTeamSalesAchieved.toLocaleString()}
-                  </span>
-                  <span className="text-xs text-slate-500 dark:text-slate-400">
-                    of ৳{subTeamSalesTarget.toLocaleString()} sub-team sales
-                  </span>
-                </div>
-
-                <div className="w-full h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
-                  <div
-                    className={`h-full rounded-full transition-all duration-500 ${getBarColor(subTeamSalesPct)}`}
-                    style={{ width: `${Math.min(100, Math.max(0, subTeamSalesPct))}%` }}
-                  />
-                </div>
-
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-200/70 dark:border-slate-700/70">
-                  <span>
-                    Calls: <strong className="text-slate-700 dark:text-slate-200">{subTeamCallAchieved.toLocaleString()}</strong> / {subTeamCallTarget.toLocaleString()}{' '}
-                    <span className={`font-bold ${getTextColor(subTeamCallPct)}`}>
-                      ({subTeamCallTarget > 0 ? `${subTeamCallPct.toFixed(0)}%` : '—'})
-                    </span>
-                  </span>
-                  <span>
-                    {advisorFirstName}&apos;s Share:{' '}
-                    <strong className="text-sky-600 dark:text-sky-400">{subTeamSharePct.toFixed(1)}%</strong>
-                  </span>
-                </div>
-              </div>
-            </div>
-          </section>
-        );
-      })()}
-
-      {/* Monthly Performance Target Planner (Team & Individual) */}
-      <MonthlyTargetPlanner
-        stationedAdvisors={stationedAdvisors}
-        virtualAdvisors={virtualAdvisors}
-        onBatchUpdateTargets={onBatchUpdateTargets}
-        onShowToast={onShowToast}
-      />
-
-      {/* Main Team (Station vs Virtual) & Sub-Team Quota Breakdown */}
-      {subTeamBreakdown.length > 0 && (
-        <section className="bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-6 sm:p-8 shadow-xs space-y-6">
-          {/* Main Team Pacing (Station vs Virtual) */}
-          <div>
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
-              <div>
-                <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white tracking-tight">
-                  Main Team Target Pacing (Station vs Virtual)
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Click Station Team or Virtual Team to filter by main division
-                </p>
-              </div>
-              {divisionFilter !== 'all' && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDivisionFilter('all');
-                    setSubTeamFilter('all');
-                  }}
-                  className="text-xs font-bold text-sky-600 dark:text-sky-400 hover:underline self-start sm:self-auto cursor-pointer"
-                >
-                  Show Both Teams
-                </button>
-              )}
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {mainTeamBreakdown.map((mt) => {
-                const salesPct = mt.salesTarget > 0 ? (mt.achievedSales / mt.salesTarget) * 100 : 0;
-                const callsPct = mt.callTarget > 0 ? (mt.achievedCalls / mt.callTarget) * 100 : 0;
-                const isSelected = divisionFilter === mt.key;
-                return (
-                  <button
-                    key={mt.key}
-                    type="button"
-                    onClick={() => {
-                      setDivisionFilter(isSelected ? 'all' : mt.key);
-                      setSubTeamFilter('all');
-                    }}
-                    className={`text-left p-5 rounded-xl border transition-all cursor-pointer ${
-                      isSelected
-                        ? 'bg-sky-50/80 dark:bg-sky-950/40 border-sky-500 dark:border-sky-400 shadow-xs'
-                        : 'bg-slate-50/70 dark:bg-slate-800/50 border-slate-200/80 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm font-bold text-slate-900 dark:text-white">{mt.label}</span>
-                      <span className="text-xs font-mono text-slate-500 dark:text-slate-400">
-                        {mt.count} advisors
-                      </span>
-                    </div>
-                    <div className="mt-3 flex items-baseline justify-between gap-2">
-                      <span className="text-lg font-black font-mono text-slate-900 dark:text-slate-100">
-                        ৳{mt.achievedSales.toLocaleString()}
-                      </span>
-                      <span className="text-xs font-mono text-slate-500 dark:text-slate-400">
-                        / ৳{mt.salesTarget.toLocaleString()} ({salesPct.toFixed(1)}%)
-                      </span>
-                    </div>
-                    <div className="w-full h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden mt-2">
-                      <div
-                        className={`h-full rounded-full ${
-                          salesPct >= 80 ? 'bg-emerald-500' : salesPct >= 40 ? 'bg-sky-500' : 'bg-amber-500'
-                        }`}
-                        style={{ width: `${Math.min(100, Math.max(mt.achievedSales > 0 ? 3 : 0, salesPct))}%` }}
-                      />
-                    </div>
-                    <div className="mt-2.5 flex items-center justify-between text-xs font-mono text-slate-500 dark:text-slate-400">
-                      <span>Calls: {mt.achievedCalls.toLocaleString()} / {mt.callTarget.toLocaleString()}</span>
-                      <span className="font-bold text-slate-700 dark:text-slate-200">{callsPct.toFixed(0)}%</span>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Sub-Team Target Pacing */}
-          <div className="pt-5 border-t border-slate-200/80 dark:border-slate-800">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
-              <div>
-                <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white tracking-tight">
-                  Sub-Team Target Pacing
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Click any sub-team card to filter the advisor target table below
-                </p>
-              </div>
-              {subTeamFilter !== 'all' && (
-                <button
-                  type="button"
-                  onClick={() => setSubTeamFilter('all')}
-                  className="text-xs font-bold text-sky-600 dark:text-sky-400 hover:underline self-start sm:self-auto cursor-pointer"
-                >
-                  Reset Sub-Team Filter
-                </button>
-              )}
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {subTeamBreakdown.map((st) => {
-                const pct = st.target > 0 ? (st.achieved / st.target) * 100 : 0;
-                const callPct = st.callTarget > 0 ? (st.achievedCalls / st.callTarget) * 100 : 0;
-                const isSelected = subTeamFilter.toLowerCase() === st.name.toLowerCase();
-                return (
-                  <button
-                    key={st.name}
-                    type="button"
-                    onClick={() => setSubTeamFilter(isSelected ? 'all' : st.name)}
-                    className={`text-left p-5 rounded-xl border transition-all cursor-pointer ${
-                      isSelected
-                        ? 'bg-sky-50/80 dark:bg-sky-950/40 border-sky-500 dark:border-sky-400 shadow-xs'
-                        : 'bg-slate-50/70 dark:bg-slate-800/50 border-slate-200/80 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm font-bold text-slate-900 dark:text-white">{st.name}</span>
-                      <span className="text-xs font-mono text-slate-500 dark:text-slate-400">
-                        {st.count} {st.count === 1 ? 'advisor' : 'advisors'}
-                      </span>
-                    </div>
-                    <div className="mt-3 flex items-baseline justify-between gap-2">
-                      <span className="text-base font-black font-mono text-slate-900 dark:text-slate-100">
-                        ৳{st.achieved.toLocaleString()}
-                      </span>
-                      <span className="text-xs font-mono text-slate-500 dark:text-slate-400">
-                        / ৳{st.target.toLocaleString()}
-                      </span>
-                    </div>
-                    <div className="w-full h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden mt-2.5">
-                      <div
-                        className={`h-full rounded-full ${
-                          pct >= 80 ? 'bg-emerald-500' : pct >= 40 ? 'bg-sky-500' : 'bg-amber-500'
-                        }`}
-                        style={{ width: `${Math.min(100, Math.max(st.achieved > 0 ? 3 : 0, pct))}%` }}
-                      />
-                    </div>
-                    <div className="mt-2 flex items-center justify-between text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                      <span>Sales Attainment</span>
-                      <span className="font-mono font-bold text-slate-700 dark:text-slate-200">{pct.toFixed(1)}%</span>
-                    </div>
-                    <div className="mt-1.5 pt-1.5 border-t border-slate-200/70 dark:border-slate-700/70 flex items-center justify-between text-[11px] font-mono text-slate-500 dark:text-slate-400">
-                      <span>Calls: {st.achievedCalls}/{st.callTarget}</span>
-                      <span className="font-bold text-slate-700 dark:text-slate-200">{callPct.toFixed(0)}%</span>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* Advisor Target & Attainment Table */}
-      <section className="bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-6 sm:p-8 shadow-xs">
-        {/* Filter & Search Bar */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-slate-200/80 dark:border-slate-800">
-          <div className="relative flex-1 max-w-md">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search by advisor name, TE ID, or sub-team..."
-              className="w-full pl-10 pr-4 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 rounded-xl text-xs sm:text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-sky-500"
-            />
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
             {/* Sub-Team Segmented Filter */}
-            <div className="flex items-center p-1 bg-slate-100 dark:bg-slate-800/80 rounded-xl border border-slate-200/80 dark:border-slate-700/80 overflow-x-auto">
+            <div className="flex items-center p-1 bg-stone-100 dark:bg-[#0F131B] rounded-xl border border-stone-200/80 dark:border-white/[0.08] overflow-x-auto">
               {subTeams.map((st) => {
                 const active = subTeamFilter.toLowerCase() === st.toLowerCase();
                 return (
@@ -960,10 +383,10 @@ export const TargetView: React.FC<TargetViewProps> = ({
                     key={st}
                     type="button"
                     onClick={() => setSubTeamFilter(st)}
-                    className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                    className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                       active
-                        ? 'bg-sky-600 text-white shadow-2xs'
-                        : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                        ? 'bg-[var(--brand-primary)] text-white shadow-2xs'
+                        : 'text-stone-600 dark:text-slate-300 hover:text-stone-900 dark:hover:text-white'
                     }`}
                   >
                     {st === 'all' ? 'All Sub-Teams' : st}
@@ -971,6 +394,32 @@ export const TargetView: React.FC<TargetViewProps> = ({
                 );
               })}
             </div>
+
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery('');
+                  setDivisionFilter('all');
+                  setSubTeamFilter('all');
+                }}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-stone-200/80 dark:border-white/[0.08] bg-[#FAF9F6] dark:bg-[#181D28] text-xs font-semibold text-stone-600 dark:text-slate-300 hover:text-stone-900 dark:hover:text-white transition-colors cursor-pointer"
+                title="Clear search & division filters"
+              >
+                <RotateCcw className="w-3 h-3" />
+                <span>Clear</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={handleExportTargetsCsv}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-stone-200/80 dark:border-white/[0.08] bg-[#FAF9F6] dark:bg-[#181D28] hover:bg-stone-100 dark:hover:bg-[#1f2634] text-xs font-semibold text-stone-700 dark:text-slate-200 transition-colors cursor-pointer"
+              title="Export filtered target metrics as CSV"
+            >
+              <Download className="w-3.5 h-3.5 text-[var(--brand-primary)]" />
+              <span>Export CSV</span>
+            </button>
           </div>
         </div>
 
@@ -978,14 +427,14 @@ export const TargetView: React.FC<TargetViewProps> = ({
         <div className="overflow-x-auto mt-4">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-slate-200/80 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <tr className="border-b border-stone-200/80 dark:border-white/[0.08] text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-slate-400">
                 <th className="py-3.5 px-3 w-10">#</th>
                 <th className="py-3.5 px-3">Advisor</th>
                 <th className="py-3.5 px-3">
                   <button
                     type="button"
                     onClick={() => handleSort('target')}
-                    className="inline-flex items-center gap-1 hover:text-slate-900 dark:hover:text-white cursor-pointer"
+                    className="inline-flex items-center gap-1 hover:text-stone-900 dark:hover:text-white cursor-pointer"
                   >
                     <span>Sales Target</span>
                     <ArrowUpDown className="w-3 h-3" />
@@ -995,7 +444,7 @@ export const TargetView: React.FC<TargetViewProps> = ({
                   <button
                     type="button"
                     onClick={() => handleSort('achieved')}
-                    className="inline-flex items-center gap-1 hover:text-slate-900 dark:hover:text-white cursor-pointer"
+                    className="inline-flex items-center gap-1 hover:text-stone-900 dark:hover:text-white cursor-pointer"
                   >
                     <span>Achieved Sales</span>
                     <ArrowUpDown className="w-3 h-3" />
@@ -1005,7 +454,7 @@ export const TargetView: React.FC<TargetViewProps> = ({
                   <button
                     type="button"
                     onClick={() => handleSort('gap')}
-                    className="inline-flex items-center gap-1 hover:text-slate-900 dark:hover:text-white cursor-pointer"
+                    className="inline-flex items-center gap-1 hover:text-stone-900 dark:hover:text-white cursor-pointer"
                   >
                     <span>Remaining Gap</span>
                     <ArrowUpDown className="w-3 h-3" />
@@ -1015,7 +464,7 @@ export const TargetView: React.FC<TargetViewProps> = ({
                   <button
                     type="button"
                     onClick={() => handleSort('callAttainment')}
-                    className="inline-flex items-center gap-1 hover:text-slate-900 dark:hover:text-white cursor-pointer"
+                    className="inline-flex items-center gap-1 hover:text-stone-900 dark:hover:text-white cursor-pointer"
                   >
                     <span>Calls Progress</span>
                     <ArrowUpDown className="w-3 h-3" />
@@ -1025,7 +474,7 @@ export const TargetView: React.FC<TargetViewProps> = ({
                   <button
                     type="button"
                     onClick={() => handleSort('attainment')}
-                    className="inline-flex items-center gap-1 hover:text-slate-900 dark:hover:text-white cursor-pointer"
+                    className="inline-flex items-center gap-1 hover:text-stone-900 dark:hover:text-white cursor-pointer"
                   >
                     <span>Sales Progress</span>
                     <ArrowUpDown className="w-3 h-3" />
@@ -1034,9 +483,8 @@ export const TargetView: React.FC<TargetViewProps> = ({
                 <th className="py-3.5 px-3 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200/60 dark:divide-slate-800/80 text-sm">
+            <tbody className="divide-y divide-stone-200/70 dark:divide-white/[0.06] text-sm">
               {filteredRows.map((row, idx) => {
-                const isEditing = editingId === row.id;
                 const callPctRaw = row.callTarget > 0 ? (row.achievedCalls / row.callTarget) * 100 : 0;
                 const callPctClamped = Math.min(100, Math.max(0, callPctRaw));
                 const salesPctClamped = Math.min(100, Math.max(0, row.attainmentPct));
@@ -1073,18 +521,18 @@ export const TargetView: React.FC<TargetViewProps> = ({
                   <tr
                     key={row.id}
                     onClick={() => onSelectAdvisor(row.rawAdvisor, row.division)}
-                    className="hover:bg-slate-50/90 dark:hover:bg-slate-800/40 transition-colors cursor-pointer group"
+                    className="hover:bg-stone-50/90 dark:hover:bg-[#181D28]/60 transition-colors cursor-pointer group"
                   >
-                    <td className="py-4 px-3 font-mono text-xs font-bold text-slate-400">
+                    <td className="py-4 px-3 font-mono text-xs font-semibold text-stone-400 dark:text-slate-500">
                       {String(idx + 1).padStart(2, '0')}
                     </td>
 
                     <td className="py-4 px-3">
-                      <div className="font-bold text-slate-900 dark:text-white group-hover:text-sky-600 dark:group-hover:text-sky-400 transition-colors">
+                      <div className="font-semibold text-stone-900 dark:text-white group-hover:text-[var(--brand-primary)] transition-colors">
                         {row.advisorName}
                       </div>
-                      <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5 mt-0.5">
-                        <span className="font-mono font-semibold text-slate-600 dark:text-slate-300">{row.employeeId}</span>
+                      <div className="text-xs text-stone-500 dark:text-slate-400 flex items-center gap-1.5 mt-0.5">
+                        <span className="font-mono font-semibold text-stone-600 dark:text-slate-300">{row.employeeId}</span>
                         <span aria-hidden="true">·</span>
                         <span>{row.subTeam}</span>
                         <span aria-hidden="true">·</span>
@@ -1092,116 +540,71 @@ export const TargetView: React.FC<TargetViewProps> = ({
                       </div>
                     </td>
 
-                    <td className="py-4 px-3 font-mono font-bold text-slate-900 dark:text-slate-100">
-                      {isEditing ? (
-                        <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
-                          <input
-                            type="number"
-                            value={editingSalesValue}
-                            onChange={(e) => setEditingSalesValue(e.target.value)}
-                            onKeyDown={(e) => handleInlineEditKeyDown(row, e)}
-                            aria-label="Edit Sales Target"
-                            className="w-28 px-2.5 py-1 text-xs font-mono bg-white dark:bg-slate-950 border border-sky-500 rounded-lg text-slate-900 dark:text-white focus:outline-none"
-                            autoFocus
-                          />
-                        </div>
-                      ) : (
-                        <div className="flex items-center gap-2">
-                          <span>৳{row.salesTarget.toLocaleString()}</span>
-                          <button
-                            type="button"
-                            onClick={(e) => startEditing(row, e)}
-                            aria-label={`Edit targets for ${row.advisorName}`}
-                            className="opacity-70 sm:opacity-45 group-hover:opacity-100 focus-visible:opacity-100 p-1 rounded-md hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-opacity cursor-pointer"
-                            title="Edit Sales & Call Targets"
-                          >
-                            <Edit2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      )}
+                    <td className="py-4 px-3 font-mono tabular-nums font-semibold text-stone-900 dark:text-slate-100">
+                      {row.salesTarget > 0 ? `৳${row.salesTarget.toLocaleString()}` : '—'}
                     </td>
 
-                    <td className="py-4 px-3 font-mono font-bold text-emerald-600 dark:text-emerald-400">
+                    <td className="py-4 px-3 font-mono tabular-nums font-semibold text-emerald-600 dark:text-emerald-400">
                       ৳{row.achievedSales.toLocaleString()}
                     </td>
 
-                    <td className="py-4 px-3 font-mono font-semibold text-slate-600 dark:text-slate-300">
+                    <td className="py-4 px-3 font-mono tabular-nums font-medium text-stone-600 dark:text-slate-300">
                       {row.salesTarget > 0 ? `৳${row.remainingGap.toLocaleString()}` : '—'}
                     </td>
 
                     {/* Compact Color-Coded Calls Progress Bar */}
-                    <td className="py-4 px-3 font-mono text-xs">
-                      {isEditing ? (
-                        <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
-                          <input
-                            type="number"
-                            value={editingCallsValue}
-                            onChange={(e) => setEditingCallsValue(e.target.value)}
-                            onKeyDown={(e) => handleInlineEditKeyDown(row, e)}
-                            aria-label="Edit Call Target"
-                            className="w-20 px-2 py-1 text-xs font-mono bg-white dark:bg-slate-950 border border-sky-500 rounded-lg text-slate-900 dark:text-white focus:outline-none"
-                          />
-                          <button
-                            type="button"
-                            onClick={(e) => saveEditing(row, e)}
-                            className="p-1.5 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 cursor-pointer"
-                            title="Save Targets (Enter)"
-                          >
-                            <Check className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={cancelEditing}
-                            className="p-1.5 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-300 cursor-pointer"
-                            title="Cancel (Esc)"
-                          >
-                            <X className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      ) : row.callTarget > 0 ? (
+                    <td className="py-4 px-3 font-mono tabular-nums text-xs">
+                      {row.callTarget > 0 ? (
                         <div className="space-y-1 max-w-[150px]">
                           <div className="flex items-center justify-between gap-2 text-[11px]">
-                            <span className="font-bold text-slate-800 dark:text-slate-200">
+                            <span className="font-semibold text-stone-800 dark:text-slate-200">
                               {row.achievedCalls}
-                              <span className="text-slate-400 font-normal">/{row.callTarget}</span>
+                              <span className="text-stone-400 dark:text-slate-500 font-normal">/{row.callTarget}</span>
                             </span>
-                            <span className={`font-bold ${callColors.text}`}>
+                            <span className={`font-semibold ${callColors.text}`}>
                               {callPctRaw.toFixed(0)}%
                             </span>
                           </div>
-                          <div className="w-full h-1.5 bg-slate-200 dark:bg-slate-700/80 rounded-full overflow-hidden">
-                            <div
-                              className={`h-full rounded-full transition-all duration-300 ${callColors.bar}`}
-                              style={{ width: `${callPctClamped}%` }}
+                          <div className="w-full h-1.5 bg-stone-200/80 dark:bg-white/[0.08] rounded-full overflow-hidden">
+                            <motion.div
+                              initial={{ width: 0 }}
+                              animate={{ width: `${callPctClamped}%` }}
+                              transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
+                              className={`h-full rounded-full kaizen-progress-shimmer ${callColors.bar}`}
                             />
                           </div>
                         </div>
                       ) : (
-                        <span className="text-xs text-slate-400">No call quota</span>
+                        <span className="text-xs text-stone-400 dark:text-slate-500">No call quota</span>
                       )}
                     </td>
 
-                    {/* Compact Color-Coded Sales Progress Bar */}
-                    <td className="py-4 px-3 font-mono text-xs">
-                      {row.salesTarget > 0 ? (
-                        <div className="space-y-1 max-w-[165px]">
-                          <div className="flex items-center justify-between gap-2 text-[11px]">
-                            <span className="font-bold text-slate-800 dark:text-slate-200">
-                              ৳{row.achievedSales.toLocaleString()}
-                            </span>
-                            <span className={`font-bold ${salesColors.text}`}>
-                              {row.attainmentPct.toFixed(1)}%
-                            </span>
+                    {/* Compact Color-Coded Sales Progress Bar + Dec '26 KPI Slab */}
+                    <td className="py-4 px-3 font-mono tabular-nums text-xs">
+                      {row.salesTarget > 0 ? (() => {
+                        const rowSlab = getKpiSlabStatus(row.achievedSales, row.salesTarget);
+                        return (
+                          <div className="space-y-1 max-w-[165px]">
+                            <div className="flex items-center justify-between gap-2 text-[11px]">
+                              <span className={`font-semibold ${salesColors.text}`}>
+                                {row.attainmentPct.toFixed(1)}%
+                              </span>
+                              <span className="font-medium text-stone-500 dark:text-slate-400">
+                                {rowSlab.marksLabel}
+                              </span>
+                            </div>
+                            <div className="w-full h-1.5 bg-stone-200/80 dark:bg-white/[0.08] rounded-full overflow-hidden">
+                              <motion.div
+                                initial={{ width: 0 }}
+                                animate={{ width: `${salesPctClamped}%` }}
+                                transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
+                                className={`h-full rounded-full kaizen-progress-shimmer ${salesColors.bar}`}
+                              />
+                            </div>
                           </div>
-                          <div className="w-full h-1.5 bg-slate-200 dark:bg-slate-700/80 rounded-full overflow-hidden">
-                            <div
-                              className={`h-full rounded-full transition-all duration-300 ${salesColors.bar}`}
-                              style={{ width: `${salesPctClamped}%` }}
-                            />
-                          </div>
-                        </div>
-                      ) : (
-                        <span className="text-xs text-slate-400">No sales quota</span>
+                        );
+                      })() : (
+                        <span className="text-xs text-stone-400 dark:text-slate-500">No sales quota</span>
                       )}
                     </td>
 
@@ -1212,7 +615,7 @@ export const TargetView: React.FC<TargetViewProps> = ({
                           e.stopPropagation();
                           onSelectAdvisor(row.rawAdvisor, row.division);
                         }}
-                        className="inline-flex items-center gap-1 text-xs font-bold text-sky-600 dark:text-sky-400 hover:text-sky-700 dark:hover:text-sky-300 cursor-pointer"
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--brand-primary)] hover:underline cursor-pointer"
                       >
                         <span>Details</span>
                         <ChevronRight className="w-3.5 h-3.5" />
@@ -1224,8 +627,9 @@ export const TargetView: React.FC<TargetViewProps> = ({
 
               {filteredRows.length === 0 && (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-sm text-slate-500 dark:text-slate-400">
+                  <td colSpan={8} className="py-12 text-center text-sm text-stone-500 dark:text-slate-400">
                     <div className="flex flex-col items-center gap-3">
+                      <EditorialIllustration variant="empty" size="sm" />
                       <p>No advisors match the selected target filters.</p>
                       <button
                         type="button"
@@ -1234,7 +638,7 @@ export const TargetView: React.FC<TargetViewProps> = ({
                           setDivisionFilter('all');
                           setSubTeamFilter('all');
                         }}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
                       >
                         <RotateCcw className="w-3.5 h-3.5" />
                         <span>Clear All Filters</span>
@@ -1246,7 +650,417 @@ export const TargetView: React.FC<TargetViewProps> = ({
             </tbody>
           </table>
         </div>
-      </section>
+      </motion.section>
+
+      {/* Quota Boss Progress & Interactive Milestone Adventure Map */}
+      <QuotaBossCard
+        totalAchievedSales={filteredSummary.totalAchievedSales}
+        totalSalesQuota={filteredSummary.totalSalesTarget}
+      />
+      <TargetJourneyMap
+        totalAchievedSales={filteredSummary.totalAchievedSales}
+        totalSalesQuota={filteredSummary.totalSalesTarget}
+        divisionLabel={`${TARGET_MONTH_LABEL} Target Adventure Map`}
+      />
+
+      {/* Monthly Sales Target | December'26 Official Matrix */}
+      {(() => {
+        const visibleTiers =
+          matrixTeamFilter === 'all'
+            ? DECEMBER_2026_TARGETS
+            : DECEMBER_2026_TARGETS.filter((t) => t.team === matrixTeamFilter);
+
+        const matchedAllCount = allRows.filter(
+          (r) => getMonthlyTargetForAdvisor(r.division, r.subTeam) > 0
+        ).length;
+
+        const outOfSyncCount = allRows.filter((r) => {
+          const official = getMonthlyTargetForAdvisor(r.division, r.subTeam);
+          return official > 0 && r.salesTarget !== official;
+        }).length;
+
+        const handleApplyAllDecTargets = () => {
+          const updates = allRows
+            .map((r) => {
+              const official = getMonthlyTargetForAdvisor(r.division, r.subTeam);
+              if (official <= 0) return null;
+              return {
+                id: r.id,
+                division: r.division,
+                salesTarget: official,
+                callTarget: r.callTarget,
+              };
+            })
+            .filter((u): u is { id: string; division: 'stationed' | 'virtual'; salesTarget: number; callTarget: number } => Boolean(u));
+
+          if (updates.length === 0) return;
+          onBatchUpdateTargets(updates);
+          onShowToast?.(
+            `Applied ${TARGET_MONTH_LABEL} targets across ${updates.length} Station & Virtual advisors`,
+            'success'
+          );
+        };
+
+        const handleApplySingleTier = (tier: MonthlyTargetTier) => {
+          const matchedRows = allRows.filter((r) => matchesTargetTier(tier, r.division, r.subTeam));
+          if (matchedRows.length === 0) return;
+          onBatchUpdateTargets(
+            matchedRows.map((r) => ({
+              id: r.id,
+              division: r.division,
+              salesTarget: tier.targetPerAdvisor,
+              callTarget: r.callTarget,
+            }))
+          );
+          onShowToast?.(
+            `Applied ${tier.team} · ${tier.advisorType} quota (৳${tier.targetPerAdvisor.toLocaleString()}) to ${matchedRows.length} advisors`,
+            'success'
+          );
+        };
+
+        const getTeamTextClass = (team: TargetDivisionGroup) => {
+          if (team === 'Station') {
+            return { text: 'text-emerald-600 dark:text-emerald-400', dot: 'bg-emerald-500' };
+          }
+          if (team === 'CLM') {
+            return { text: 'text-amber-600 dark:text-amber-400', dot: 'bg-amber-500' };
+          }
+          return { text: 'text-orange-600 dark:text-orange-400', dot: 'bg-orange-500' };
+        };
+
+        return (
+          <section className="main-card relative overflow-hidden bg-white dark:bg-[#131720] border border-stone-200/80 dark:border-white/[0.08] rounded-2xl p-6 sm:p-8 shadow-xs space-y-5">
+            <HeroHorizonScene className="opacity-35 dark:opacity-50" />
+            <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-stone-200/80 dark:border-white/[0.08]">
+              <div className="flex items-center gap-4 min-w-0">
+                <EditorialIllustration
+                  variant="target"
+                  size="sm"
+                  className="hidden sm:block shrink-0"
+                />
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-stone-500 dark:text-slate-400">
+                    <Award className="w-3.5 h-3.5 text-[var(--brand-primary)]" />
+                    <span className="uppercase tracking-wider text-[var(--brand-primary)] font-bold">
+                      Monthly Sales Target | {TARGET_MONTH_LABEL}
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span>Official KPI Mark Slabs</span>
+                  </div>
+                  <h3 className="text-lg sm:text-xl font-bold text-stone-900 dark:text-white tracking-tight mt-1">
+                    Division &amp; Sub-Team Target Matrix
+                  </h3>
+                  <p className="text-xs sm:text-sm text-stone-500 dark:text-slate-400 mt-0.5">
+                    Standard per-advisor monthly quotas and 40%–100% KPI thresholds across Station, CLM, and Virtual divisions ({matchedAllCount} roster advisors).
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3 shrink-0">
+                <div className="flex items-center p-1 bg-stone-100 dark:bg-[#0F131B] rounded-xl border border-stone-200/80 dark:border-white/[0.08]">
+                  {(['all', 'Station', 'CLM', 'Virtual'] as const).map((team) => {
+                    const active = matrixTeamFilter === team;
+                    return (
+                      <button
+                        key={team}
+                        type="button"
+                        onClick={() => setMatrixTeamFilter(team)}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-[var(--brand-primary)] text-white shadow-2xs'
+                            : 'text-stone-600 dark:text-slate-300 hover:text-stone-900 dark:hover:text-white'
+                        }`}
+                      >
+                        {team === 'all' ? 'All Teams' : team}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {matchedAllCount > 0 && outOfSyncCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleApplyAllDecTargets}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>
+                      Apply Dec &apos;26 Targets ({outOfSyncCount} update{outOfSyncCount === 1 ? '' : 's'})
+                    </span>
+                  </button>
+                )}
+
+                {matchedAllCount > 0 && outOfSyncCount === 0 && (
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                    <Check className="w-3.5 h-3.5" />
+                    <span>All Dec &apos;26 quotas synced</span>
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div className="relative z-10 overflow-x-auto">
+              <table className="w-full text-left border-collapse tabular-nums">
+                <thead>
+                  <tr className="border-b border-stone-200/80 dark:border-white/[0.08] text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-slate-400">
+                    <th className="py-2.5 px-3" rowSpan={2}>Team</th>
+                    <th className="py-2.5 px-3" rowSpan={2}>Advisor Type</th>
+                    <th className="py-2.5 px-3 text-right" rowSpan={2}>Target Amount</th>
+                    <th className="py-2.5 px-3 text-center" rowSpan={2}>FTE</th>
+                    <th className="py-2 px-3 text-center bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 border-b border-emerald-200/70 dark:border-emerald-900/60" colSpan={3}>
+                      Full KPI
+                    </th>
+                    <th className="py-2 px-3 text-center bg-sky-50/70 dark:bg-sky-950/30 text-sky-700 dark:text-sky-300 border-b border-sky-200/70 dark:border-sky-900/60">
+                      30 Marks
+                    </th>
+                    <th className="py-2 px-3 text-center bg-amber-50/70 dark:bg-amber-950/30 text-amber-700 dark:text-amber-300 border-b border-amber-200/70 dark:border-amber-900/60">
+                      15 Marks
+                    </th>
+                    <th className="py-2 px-3 text-center bg-orange-50/70 dark:bg-orange-950/30 text-orange-700 dark:text-orange-300 border-b border-orange-200/70 dark:border-orange-900/60">
+                      5 Marks
+                    </th>
+                    <th className="py-2.5 px-3 text-right" rowSpan={2}>Roster</th>
+                  </tr>
+                  <tr className="border-b border-stone-200/80 dark:border-white/[0.08] text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-slate-400">
+                    <th className="py-2 px-3 text-right bg-emerald-50/40 dark:bg-emerald-950/15">Target / Advisor</th>
+                    <th className="py-2 px-3 text-right bg-emerald-50/40 dark:bg-emerald-950/15">80%</th>
+                    <th className="py-2 px-3 text-right bg-emerald-50/40 dark:bg-emerald-950/15">70%</th>
+                    <th className="py-2 px-3 text-right bg-sky-50/40 dark:bg-sky-950/15">60%</th>
+                    <th className="py-2 px-3 text-right bg-amber-50/40 dark:bg-amber-950/15">50%</th>
+                    <th className="py-2 px-3 text-right bg-orange-50/40 dark:bg-orange-950/15">40%</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-stone-200/70 dark:divide-white/[0.06] text-xs">
+                  {visibleTiers.map((tier) => {
+                    const matchedRows = allRows.filter((r) => matchesTargetTier(tier, r.division, r.subTeam));
+                    const isSynced =
+                      matchedRows.length > 0 &&
+                      matchedRows.every((r) => r.salesTarget === tier.targetPerAdvisor);
+
+                    const teamStyle = getTeamTextClass(tier.team);
+                    return (
+                      <tr
+                        key={tier.id}
+                        className="hover:bg-stone-50/80 dark:hover:bg-[#181D28]/50 transition-colors"
+                      >
+                        <td className="py-3 px-3">
+                          <span className={`inline-flex items-center gap-1.5 text-xs font-semibold ${teamStyle.text}`}>
+                            <span className={`w-1.5 h-1.5 rounded-full ${teamStyle.dot}`} />
+                            <span>{tier.team}</span>
+                          </span>
+                        </td>
+                        <td className="py-3 px-3 font-semibold text-stone-900 dark:text-white">
+                          {tier.advisorType}
+                        </td>
+                        <td className="py-3 px-3 text-right font-mono font-medium text-stone-700 dark:text-slate-300">
+                          ৳{tier.targetAmount.toLocaleString()}
+                        </td>
+                        <td className="py-3 px-3 text-center font-mono font-medium text-stone-600 dark:text-slate-400">
+                          {tier.fteCount}
+                        </td>
+                        <td className="py-3 px-3 text-right font-mono font-bold text-stone-900 dark:text-white bg-emerald-50/20 dark:bg-emerald-950/10">
+                          ৳{tier.targetPerAdvisor.toLocaleString()}
+                        </td>
+                        <td className="py-3 px-3 text-right font-mono text-stone-600 dark:text-slate-300 bg-emerald-50/20 dark:bg-emerald-950/10">
+                          ৳{tier.pct80.toLocaleString()}
+                        </td>
+                        <td className="py-3 px-3 text-right font-mono text-stone-600 dark:text-slate-300 bg-emerald-50/20 dark:bg-emerald-950/10">
+                          ৳{tier.pct70.toLocaleString()}
+                        </td>
+                        <td className="py-3 px-3 text-right font-mono text-sky-700 dark:text-sky-300 bg-sky-50/20 dark:bg-sky-950/10">
+                          ৳{tier.pct60.toLocaleString()}
+                        </td>
+                        <td className="py-3 px-3 text-right font-mono text-amber-700 dark:text-amber-300 bg-amber-50/20 dark:bg-amber-950/10">
+                          ৳{tier.pct50.toLocaleString()}
+                        </td>
+                        <td className="py-3 px-3 text-right font-mono text-orange-700 dark:text-orange-300 bg-orange-50/20 dark:bg-orange-950/10">
+                          ৳{tier.pct40.toLocaleString()}
+                        </td>
+                        <td className="py-3 px-3 text-right">
+                          {matchedRows.length > 0 ? (
+                            isSynced ? (
+                              <span className="inline-flex items-center justify-end gap-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+                                <Check className="w-3 h-3" />
+                                <span>{matchedRows.length} Synced</span>
+                              </span>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => handleApplySingleTier(tier)}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer bg-[var(--brand-soft-bg)] text-[var(--brand-primary)] border border-[var(--brand-soft-border)] hover:bg-[var(--brand-primary)] hover:text-white"
+                                title={`Apply ৳${tier.targetPerAdvisor.toLocaleString()} to ${matchedRows.length} advisor(s)`}
+                              >
+                                <span>Apply ({matchedRows.length})</span>
+                              </button>
+                            )
+                          ) : (
+                            <span className="text-[11px] text-stone-400 dark:text-slate-500 font-mono">0 in team</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        );
+      })()}
+
+      {/* Main Team (Station vs Virtual) & Sub-Team Quota Breakdown */}
+      {subTeamBreakdown.length > 0 && (
+        <section className="main-card bg-white dark:bg-[#131720] border border-stone-200/80 dark:border-white/[0.08] rounded-2xl p-6 sm:p-8 shadow-xs space-y-6">
+          {/* Main Team Pacing (Station vs Virtual) */}
+          <div>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+              <div>
+                <h3 className="text-base sm:text-lg font-bold text-stone-900 dark:text-white tracking-tight">
+                  Main Team Target Pacing (Station vs Virtual)
+                </h3>
+                <p className="text-xs text-stone-500 dark:text-slate-400">
+                  Click Station Team or Virtual Team to filter by main division
+                </p>
+              </div>
+              {divisionFilter !== 'all' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDivisionFilter('all');
+                    setSubTeamFilter('all');
+                  }}
+                  className="text-xs font-semibold text-[var(--brand-primary)] hover:underline self-start sm:self-auto cursor-pointer"
+                >
+                  Show Both Teams
+                </button>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {mainTeamBreakdown.map((mt) => {
+                const salesPct = mt.salesTarget > 0 ? (mt.achievedSales / mt.salesTarget) * 100 : 0;
+                const callsPct = mt.callTarget > 0 ? (mt.achievedCalls / mt.callTarget) * 100 : 0;
+                const isSelected = divisionFilter === mt.key;
+                return (
+                  <button
+                    key={mt.key}
+                    type="button"
+                    onClick={() => {
+                      setDivisionFilter(isSelected ? 'all' : mt.key);
+                      setSubTeamFilter('all');
+                    }}
+                    className={`text-left p-5 rounded-xl border transition-all cursor-pointer ${
+                      isSelected
+                        ? 'bg-[var(--brand-soft-bg)] border-[var(--brand-primary)] ring-1 ring-[var(--brand-ring)] shadow-2xs'
+                        : 'bg-[#FAF9F6] dark:bg-[#181D28] border-stone-200/80 dark:border-white/[0.08] hover:border-stone-300 dark:hover:border-white/15'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-bold text-stone-900 dark:text-white">{mt.label}</span>
+                      <span className="text-xs font-mono tabular-nums text-stone-500 dark:text-slate-400">
+                        {mt.count} advisors
+                      </span>
+                    </div>
+                    <div className="mt-3 flex items-baseline justify-between gap-2">
+                      <span className="text-lg font-bold font-mono tabular-nums text-stone-900 dark:text-slate-100">
+                        ৳{mt.achievedSales.toLocaleString()}
+                      </span>
+                      <span className="text-xs font-mono tabular-nums text-stone-500 dark:text-slate-400">
+                        / ৳{mt.salesTarget.toLocaleString()} ({salesPct.toFixed(1)}%)
+                      </span>
+                    </div>
+                    <div className="w-full h-1.5 bg-stone-200/80 dark:bg-white/[0.08] rounded-full overflow-hidden mt-2">
+                      <div
+                        className={`h-full rounded-full ${
+                          salesPct >= 80 ? 'bg-emerald-500' : salesPct >= 40 ? 'bg-sky-500' : 'bg-amber-500'
+                        }`}
+                        style={{ width: `${Math.min(100, Math.max(mt.achievedSales > 0 ? 3 : 0, salesPct))}%` }}
+                      />
+                    </div>
+                    <div className="mt-2.5 flex items-center justify-between text-xs font-mono tabular-nums text-stone-500 dark:text-slate-400">
+                      <span>Calls: {mt.achievedCalls.toLocaleString()} / {mt.callTarget.toLocaleString()}</span>
+                      <span className="font-semibold text-stone-700 dark:text-slate-200">{callsPct.toFixed(0)}%</span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Sub-Team Target Pacing */}
+          <div className="pt-5 border-t border-stone-200/80 dark:border-white/[0.08]">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+              <div>
+                <h3 className="text-base sm:text-lg font-bold text-stone-900 dark:text-white tracking-tight">
+                  Sub-Team Target Pacing
+                </h3>
+                <p className="text-xs text-stone-500 dark:text-slate-400">
+                  Click any sub-team card to filter the advisor target table below
+                </p>
+              </div>
+              {subTeamFilter !== 'all' && (
+                <button
+                  type="button"
+                  onClick={() => setSubTeamFilter('all')}
+                  className="text-xs font-semibold text-[var(--brand-primary)] hover:underline self-start sm:self-auto cursor-pointer"
+                >
+                  Reset Sub-Team Filter
+                </button>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {subTeamBreakdown.map((st) => {
+                const pct = st.target > 0 ? (st.achieved / st.target) * 100 : 0;
+                const callPct = st.callTarget > 0 ? (st.achievedCalls / st.callTarget) * 100 : 0;
+                const isSelected = subTeamFilter.toLowerCase() === st.name.toLowerCase();
+                return (
+                  <button
+                    key={st.name}
+                    type="button"
+                    onClick={() => setSubTeamFilter(isSelected ? 'all' : st.name)}
+                    className={`text-left p-5 rounded-xl border transition-all cursor-pointer ${
+                      isSelected
+                        ? 'bg-[var(--brand-soft-bg)] border-[var(--brand-primary)] ring-1 ring-[var(--brand-ring)] shadow-2xs'
+                        : 'bg-[#FAF9F6] dark:bg-[#181D28] border-stone-200/80 dark:border-white/[0.08] hover:border-stone-300 dark:hover:border-white/15'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-bold text-stone-900 dark:text-white">{st.name}</span>
+                      <span className="text-xs font-mono tabular-nums text-stone-500 dark:text-slate-400">
+                        {st.count} {st.count === 1 ? 'advisor' : 'advisors'}
+                      </span>
+                    </div>
+                    <div className="mt-3 flex items-baseline justify-between gap-2">
+                      <span className="text-base font-bold font-mono tabular-nums text-stone-900 dark:text-slate-100">
+                        ৳{st.achieved.toLocaleString()}
+                      </span>
+                      <span className="text-xs font-mono tabular-nums text-stone-500 dark:text-slate-400">
+                        / ৳{st.target.toLocaleString()}
+                      </span>
+                    </div>
+                    <div className="w-full h-1.5 bg-stone-200/80 dark:bg-white/[0.08] rounded-full overflow-hidden mt-2.5">
+                      <div
+                        className={`h-full rounded-full ${
+                          pct >= 80 ? 'bg-emerald-500' : pct >= 40 ? 'bg-sky-500' : 'bg-amber-500'
+                        }`}
+                        style={{ width: `${Math.min(100, Math.max(st.achieved > 0 ? 3 : 0, pct))}%` }}
+                      />
+                    </div>
+                    <div className="mt-2 flex items-center justify-between text-[11px] font-medium text-stone-500 dark:text-slate-400">
+                      <span>Sales Attainment</span>
+                      <span className="font-mono tabular-nums font-semibold text-stone-700 dark:text-slate-200">{pct.toFixed(1)}%</span>
+                    </div>
+                    <div className="mt-1.5 pt-1.5 border-t border-stone-200/70 dark:border-white/[0.06] flex items-center justify-between text-[11px] font-mono tabular-nums text-stone-500 dark:text-slate-400">
+                      <span>Calls: {st.achievedCalls}/{st.callTarget}</span>
+                      <span className="font-semibold text-stone-700 dark:text-slate-200">{callPct.toFixed(0)}%</span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      )}
     </div>
   );
 };

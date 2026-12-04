@@ -181,8 +181,9 @@ export const AdvisorKpiComparison: React.FC<AdvisorKpiComparisonProps> = ({
   const dropdownRef1 = useRef<HTMLDivElement>(null);
   const dropdownRef2 = useRef<HTMLDivElement>(null);
 
-  // Close dropdown on outside click
+  // Close dropdown on outside click or Escape key
   useEffect(() => {
+    if (openSelector === 'none') return;
     const handleClickOutside = (e: MouseEvent) => {
       if (
         openSelector === 'adv1' &&
@@ -198,8 +199,17 @@ export const AdvisorKpiComparison: React.FC<AdvisorKpiComparisonProps> = ({
         setOpenSelector('none');
       }
     };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setOpenSelector('none');
+      }
+    };
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
   }, [openSelector]);
 
   // Filtered lists for selectors
@@ -488,74 +498,67 @@ export const AdvisorKpiComparison: React.FC<AdvisorKpiComparisonProps> = ({
   }
 
   return (
-    <motion.div
+    <div
       id="advisor-kpi-comparison-section"
-      initial={{ opacity: 0, y: 14 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-      className="bg-white dark:bg-[#1C2541] border border-sky-200/80 dark:border-slate-700/80 rounded-xl p-6 shadow-xs space-y-4 sm:space-y-6 relative overflow-hidden transition-all"
+      className="main-card bg-white dark:bg-[#131720] border border-stone-200/80 dark:border-white/[0.08] rounded-2xl p-6 sm:p-7 shadow-2xs space-y-6 relative overflow-hidden transition-all"
     >
-      {/* Background Ambient Gradient Accents */}
-      <div className="absolute top-0 right-1/4 w-80 h-80 bg-indigo-500/5 dark:bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-0 right-0 w-80 h-80 bg-emerald-500/5 dark:bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
-
       {/* Section Header */}
-      <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-5">
-        <div className="flex flex-col items-start gap-1.5">
-          <div className="flex items-center gap-2 flex-wrap">
-            <div className="p-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800/60 text-indigo-700 dark:text-indigo-400 shrink-0">
+      <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-stone-200/80 dark:border-white/[0.08] pb-5">
+        <div className="flex flex-col items-start gap-1">
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <div className="p-2 rounded-xl bg-indigo-50 dark:bg-indigo-500/10 border border-indigo-200/70 dark:border-indigo-500/20 text-indigo-600 dark:text-indigo-400 shrink-0">
               <SlidersHorizontal className="w-4 h-4" />
             </div>
-            <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
+            <h2 className="text-base sm:text-lg font-semibold text-stone-900 dark:text-white tracking-tight">
               Advisor KPI Head-to-Head Comparison
             </h2>
-            <span className="text-[10px] font-extrabold uppercase tracking-wider text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/60 px-2.5 py-0.5 rounded-md border border-indigo-200 dark:border-indigo-800/60 font-mono shadow-2xs">
-              Side-by-Side Analytics
+            <span className="text-xs font-medium text-stone-500 dark:text-slate-400">
+              · Side-by-Side Analytics
             </span>
           </div>
-          <p className="text-xs text-slate-600 dark:text-slate-400 max-w-2xl leading-relaxed">
-            Select any two advisors across Stationed and Virtual divisions to contrast overall KPI performance scores, sales revenue, and operational velocity.
+          <p className="text-xs text-stone-500 dark:text-slate-400 max-w-2xl leading-relaxed">
+            Select any two advisors across Stationed and Virtual divisions to contrast KPI scores, revenue, and activity.
           </p>
         </div>
 
         {/* Quick Matchup Preset Chips */}
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider hidden sm:inline-block">Presets:</span>
+        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+          <span className="text-[11px] font-medium text-stone-400 dark:text-slate-500 mr-1 hidden sm:inline-block">Presets:</span>
           
           <button
             type="button"
             onClick={handleSelectTop2}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 dark:bg-[#1E293B] hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition-all cursor-pointer shadow-2xs"
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#FAF9F6] dark:bg-[#181D28] hover:bg-stone-100 dark:hover:bg-[#1E2433] text-stone-700 dark:text-slate-300 border border-stone-200/80 dark:border-white/[0.08] transition-colors cursor-pointer"
             title="Compare the #1 and #2 overall performers"
           >
             <Trophy className="w-3.5 h-3.5 text-amber-500" />
-            <span>Top 2 Overall</span>
+            <span>Top 2</span>
           </button>
 
           <button
             type="button"
             onClick={handleSelectStationedVsVirtual}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 dark:bg-[#1E293B] hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition-all cursor-pointer shadow-2xs"
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#FAF9F6] dark:bg-[#181D28] hover:bg-stone-100 dark:hover:bg-[#1E2433] text-stone-700 dark:text-slate-300 border border-stone-200/80 dark:border-white/[0.08] transition-colors cursor-pointer"
             title="Compare Top Stationed Performer vs Top Virtual Performer"
           >
-            <ShieldCheck className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+            <ShieldCheck className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" />
             <span>ST #1 vs VT #1</span>
           </button>
 
           <button
             type="button"
             onClick={handleRandomMatchup}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 dark:bg-[#1E293B] hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition-all cursor-pointer shadow-2xs"
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#FAF9F6] dark:bg-[#181D28] hover:bg-stone-100 dark:hover:bg-[#1E2433] text-stone-700 dark:text-slate-300 border border-stone-200/80 dark:border-white/[0.08] transition-colors cursor-pointer"
             title="Pick a random pair of advisors"
           >
-            <Shuffle className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+            <Shuffle className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400" />
             <span>Random</span>
           </button>
 
           <button
             type="button"
             onClick={handleSwapAdvisors}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/60 transition-all cursor-pointer shadow-2xs"
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#FAF9F6] dark:bg-[#181D28] hover:bg-stone-100 dark:hover:bg-[#1E2433] text-stone-700 dark:text-slate-300 border border-stone-200/80 dark:border-white/[0.08] transition-colors cursor-pointer"
             title="Swap Advisor 1 and Advisor 2"
           >
             <ArrowLeftRight className="w-3.5 h-3.5" />
@@ -566,177 +569,149 @@ export const AdvisorKpiComparison: React.FC<AdvisorKpiComparisonProps> = ({
 
       {/* Dual Selector Bar & Head-to-Head Profile Cards */}
       <div className="grid grid-cols-1 md:grid-cols-11 gap-4 items-center">
-        {/* Advisor 1 Selector & Card (Left Column - 5 Cols) */}
+        {/* Advisor 1 Selector & Card */}
         <div className="md:col-span-5 relative" ref={dropdownRef1}>
-          <div className="bg-white dark:bg-[#141C33] border border-sky-200 dark:border-sky-700/60 rounded-xl p-4 sm:p-5 space-y-4 shadow-xs relative overflow-hidden transition-all">
-            {/* Top Accent Hairline */}
-            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-sky-500 to-cyan-400" />
-
+          <div className="kpi-card bg-[#FAF9F6] dark:bg-[#181D28] border border-stone-200/80 dark:border-white/[0.07] rounded-xl p-4 sm:p-5 space-y-4 relative overflow-hidden transition-all">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <span className="w-6 h-6 rounded-full bg-sky-600 text-white font-black text-xs flex items-center justify-center shadow-xs">
-                  1
-                </span>
-                <span className="text-xs font-extrabold uppercase tracking-wider text-sky-700 dark:text-sky-300">
+                <span className="w-2 h-2 rounded-full bg-sky-500 shrink-0" />
+                <span className="text-xs font-semibold text-stone-700 dark:text-slate-300">
                   Primary Advisor
                 </span>
               </div>
-              <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-md border uppercase font-mono ${getGradeStyle(advisor1.grade)}`}>
+              <span className="text-xs font-mono font-semibold text-stone-600 dark:text-slate-300">
                 Grade {advisor1.grade}
               </span>
             </div>
 
-            {/* Custom Dropdown Trigger */}
             <button
               type="button"
               id="advisor-1-selector-btn"
+              aria-expanded={openSelector === 'adv1'}
               onClick={() => setOpenSelector(openSelector === 'adv1' ? 'none' : 'adv1')}
-              className="w-full flex items-center justify-between gap-3 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 hover:border-sky-400 dark:hover:border-sky-400 p-3 rounded-xl shadow-2xs text-left cursor-pointer transition-all group"
+              className="w-full flex items-center justify-between gap-3 bg-white dark:bg-[#131720] border border-stone-200 dark:border-white/[0.08] hover:border-sky-400 p-3 rounded-xl text-left cursor-pointer transition-all group"
             >
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-10 h-10 rounded-xl bg-sky-100 dark:bg-sky-950/70 border border-sky-200 dark:border-sky-800/70 text-sky-700 dark:text-sky-300 font-black text-sm flex items-center justify-center shrink-0">
+                <div className="w-9 h-9 rounded-lg bg-sky-50 dark:bg-sky-500/10 border border-sky-200/70 dark:border-sky-500/20 text-sky-600 dark:text-sky-400 font-semibold text-sm flex items-center justify-center shrink-0">
                   {advisor1.name.charAt(0)}
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
-                    <span className="font-black text-sm text-slate-900 dark:text-white truncate group-hover:text-sky-700 dark:group-hover:text-sky-400 transition-colors">
+                    <span className="font-semibold text-sm text-stone-900 dark:text-white truncate group-hover:text-sky-600 dark:group-hover:text-sky-400 transition-colors">
                       {advisor1.name}
                     </span>
-                    <span className="text-[10px] font-mono text-slate-400">
-                      ({advisor1.employeeId})
+                    <span className="text-[10px] font-mono text-stone-400 dark:text-slate-500">
+                      {advisor1.employeeId}
                     </span>
                   </div>
-                  <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                    <span className="capitalize text-sky-700 dark:text-sky-400 font-bold">{advisor1.team} Team</span>
-                    <span>•</span>
+                  <div className="flex items-center gap-1.5 text-[11px] text-stone-500 dark:text-slate-400 truncate">
+                    <span className="capitalize text-sky-600 dark:text-sky-400 font-medium">{advisor1.team}</span>
+                    <span>·</span>
                     <span className="truncate">{advisor1.designation}</span>
                   </div>
                 </div>
               </div>
-              <ChevronDown className={`w-4 h-4 text-slate-400 shrink-0 transition-transform ${openSelector === 'adv1' ? 'rotate-180 text-sky-500' : ''}`} />
+              <ChevronDown className={`w-4 h-4 text-stone-400 shrink-0 transition-transform ${openSelector === 'adv1' ? 'rotate-180 text-sky-500' : ''}`} />
             </button>
 
-            {/* Quick Metrics Bar for Advisor 1 */}
-            <div className="grid grid-cols-3 gap-2 pt-1 text-center">
-              <div className="bg-slate-50 dark:bg-slate-800/60 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700/80">
-                <span className="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase block">KPI Score</span>
-                <span className="text-base font-black text-sky-700 dark:text-sky-400 font-mono">{advisor1.kpiDisplay}</span>
+            <div className="grid grid-cols-3 gap-2 pt-1 text-center divide-x divide-stone-200/70 dark:divide-white/[0.06]">
+              <div>
+                <span className="text-[10px] text-stone-500 dark:text-slate-400 font-medium uppercase block">KPI Score</span>
+                <span className="text-base font-bold text-sky-600 dark:text-sky-400 font-mono tabular-nums">{advisor1.kpiDisplay}</span>
               </div>
-              <div className="bg-slate-50 dark:bg-slate-800/60 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700/80">
-                <span className="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase block">Sales</span>
-                <span className="text-sm font-black text-slate-900 dark:text-white font-mono truncate block">৳{(advisor1.sales / 1000).toFixed(0)}k</span>
+              <div>
+                <span className="text-[10px] text-stone-500 dark:text-slate-400 font-medium uppercase block">Sales</span>
+                <span className="text-sm font-bold text-stone-900 dark:text-white font-mono tabular-nums truncate block">৳{(advisor1.sales / 1000).toFixed(0)}k</span>
               </div>
-              <div className="bg-slate-50 dark:bg-slate-800/60 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700/80">
-                <span className="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase block">Reach</span>
-                <span className="text-sm font-black text-slate-900 dark:text-white font-mono">{advisor1.reach}</span>
+              <div>
+                <span className="text-[10px] text-stone-500 dark:text-slate-400 font-medium uppercase block">Reach</span>
+                <span className="text-sm font-bold text-stone-900 dark:text-white font-mono tabular-nums">{advisor1.reach}</span>
               </div>
             </div>
 
-            {/* View Profile Action */}
             {onSelectAdvisor && (
               <button
                 type="button"
                 onClick={() => onSelectAdvisor(advisor1.raw, advisor1.team)}
-                className="w-full flex items-center justify-center gap-1.5 py-1.5 text-xs font-bold text-sky-700 dark:text-sky-400 hover:text-sky-800 dark:hover:text-sky-300 transition-colors cursor-pointer"
+                className="w-full flex items-center justify-center gap-1.5 pt-2 border-t border-stone-200/70 dark:border-white/[0.06] text-xs font-medium text-stone-600 dark:text-slate-400 hover:text-sky-600 dark:hover:text-sky-400 transition-colors cursor-pointer"
               >
-                <span>View Full Advisor Dossier</span>
-                <ExternalLink className="w-3.5 h-3.5" />
+                <span>View Profile</span>
+                <ExternalLink className="w-3 h-3" />
               </button>
             )}
           </div>
 
-          {/* Searchable Dropdown Overlay 1 */}
           <AnimatePresence>
             {openSelector === 'adv1' && (
               <motion.div
-                initial={{ opacity: 0, y: 8, scale: 0.98 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 8, scale: 0.98 }}
-                transition={{ duration: 0.15 }}
-                className="absolute top-full left-0 right-0 mt-2 z-50 bg-white dark:bg-[#1E293B] border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl overflow-hidden p-3 space-y-2.5 max-h-96 flex flex-col"
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 6 }}
+                transition={{ duration: 0.14 }}
+                className="absolute top-full left-0 right-0 mt-2 z-50 bg-white dark:bg-[#131720] border border-stone-200 dark:border-white/[0.1] rounded-2xl shadow-xl overflow-hidden p-3 space-y-2.5 max-h-96 flex flex-col"
               >
-                {/* Search Bar */}
                 <div className="relative">
-                  <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
                     value={searchQuery1}
                     onChange={(e) => setSearchQuery1(e.target.value)}
                     placeholder="Search advisor by name or ID..."
-                    className="w-full pl-9 pr-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-hidden focus:border-sky-500"
+                    className="w-full pl-9 pr-3 py-2 bg-[#FAF9F6] dark:bg-[#0F131B] border border-stone-200 dark:border-white/[0.1] rounded-xl text-xs text-stone-900 dark:text-white focus:outline-hidden focus:border-sky-500"
                     autoFocus
                   />
                 </div>
 
-                {/* Team Filter Pills */}
-                <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800/80 rounded-lg text-xs font-bold">
-                  <button
-                    type="button"
-                    onClick={() => setTeamFilter1('all')}
-                    className={`flex-1 py-1 rounded-md text-[11px] font-extrabold transition-all ${
-                      teamFilter1 === 'all' ? 'bg-white dark:bg-slate-700 text-sky-700 dark:text-sky-300 shadow-xs' : 'text-slate-500 dark:text-slate-400'
-                    }`}
-                  >
-                    All ({allAdvisors.length})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setTeamFilter1('stationed')}
-                    className={`flex-1 py-1 rounded-md text-[11px] font-extrabold transition-all ${
-                      teamFilter1 === 'stationed' ? 'bg-white dark:bg-slate-700 text-sky-700 dark:text-sky-300 shadow-xs' : 'text-slate-500 dark:text-slate-400'
-                    }`}
-                  >
-                    Stationed ({stationedAdvisors.length})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setTeamFilter1('virtual')}
-                    className={`flex-1 py-1 rounded-md text-[11px] font-extrabold transition-all ${
-                      teamFilter1 === 'virtual' ? 'bg-white dark:bg-slate-700 text-cyan-700 dark:text-cyan-300 shadow-xs' : 'text-slate-500 dark:text-slate-400'
-                    }`}
-                  >
-                    Virtual ({virtualAdvisors.length})
-                  </button>
+                <div className="flex items-center gap-1 p-1 bg-stone-100 dark:bg-[#0F131B] rounded-lg text-xs font-medium">
+                  {(['all', 'stationed', 'virtual'] as const).map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      onClick={() => setTeamFilter1(t)}
+                      className={`flex-1 py-1 rounded-md text-[11px] font-semibold transition-all capitalize cursor-pointer ${
+                        teamFilter1 === t ? 'bg-white dark:bg-[#1E2433] text-stone-900 dark:text-white shadow-xs' : 'text-stone-500 dark:text-slate-400'
+                      }`}
+                    >
+                      {t} ({t === 'all' ? allAdvisors.length : t === 'stationed' ? stationedAdvisors.length : virtualAdvisors.length})
+                    </button>
+                  ))}
                 </div>
 
-                {/* Advisors Scroll List */}
                 <div className="overflow-y-auto space-y-1 flex-1 pr-1 max-h-56">
                   {filteredList1.length === 0 ? (
-                    <div className="p-4 text-center text-xs text-slate-400">
+                    <div className="p-4 text-center text-xs text-stone-400">
                       No advisors match your search.
                     </div>
                   ) : (
                     filteredList1.map(adv => (
-                      <motion.button
+                      <button
                         key={`select-adv1-${adv.id}`}
                         type="button"
-                        whileHover={{ x: 3, transition: { type: 'spring', stiffness: 400, damping: 25 } }}
-                        whileTap={{ scale: 0.98, transition: { type: 'spring', stiffness: 500, damping: 30 } }}
                         onClick={() => {
                           setAdvisor1Id(adv.id);
                           setOpenSelector('none');
                         }}
-                        className={`w-full flex items-center justify-between p-2 rounded-xl text-left text-xs transition-all cursor-pointer ${
+                        className={`w-full flex items-center justify-between p-2 rounded-xl text-left text-xs transition-colors cursor-pointer ${
                           adv.id === advisor1Id
-                            ? 'bg-sky-50 dark:bg-sky-950/60 text-sky-800 dark:text-sky-300 border border-sky-200 dark:border-sky-800/60 font-bold'
-                            : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
+                            ? 'bg-sky-50 dark:bg-sky-500/10 text-sky-700 dark:text-sky-300 font-semibold'
+                            : 'hover:bg-stone-100 dark:hover:bg-white/[0.05] text-stone-700 dark:text-slate-300'
                         }`}
                       >
                         <div className="flex items-center gap-2 min-w-0">
-                          <span className="w-7 h-7 rounded-lg bg-sky-100 dark:bg-sky-950/70 text-sky-700 dark:text-sky-300 font-bold text-xs flex items-center justify-center shrink-0">
+                          <span className="w-7 h-7 rounded-lg bg-sky-50 dark:bg-sky-500/10 text-sky-600 dark:text-sky-400 font-semibold text-xs flex items-center justify-center shrink-0">
                             {adv.name.charAt(0)}
                           </span>
                           <div className="min-w-0">
-                            <div className="font-bold truncate">{adv.name}</div>
-                            <div className="text-[10px] text-slate-400 truncate">
-                              {adv.team === 'stationed' ? 'Stationed' : 'Virtual'} • KPI: {adv.kpiDisplay} • ৳{adv.sales.toLocaleString('en-BD')}
+                            <div className="font-semibold truncate">{adv.name}</div>
+                            <div className="text-[10px] text-stone-400 dark:text-slate-400 truncate">
+                              {adv.team === 'stationed' ? 'Stationed' : 'Virtual'} · KPI {adv.kpiDisplay} · ৳{adv.sales.toLocaleString('en-BD')}
                             </div>
                           </div>
                         </div>
                         {adv.id === advisor1Id && (
                           <Check className="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0" />
                         )}
-                      </motion.button>
+                      </button>
                     ))
                   )}
                 </div>
@@ -745,195 +720,164 @@ export const AdvisorKpiComparison: React.FC<AdvisorKpiComparisonProps> = ({
           </AnimatePresence>
         </div>
 
-        {/* Center VS Matchup Badge (Center Column - 1 Col) */}
+        {/* Center VS Divider */}
         <div className="md:col-span-1 flex flex-col items-center justify-center py-2 md:py-0">
-          <div className="relative flex items-center justify-center">
-            <div className="w-11 h-11 rounded-xl bg-slate-900 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-amber-400 font-black text-xs flex items-center justify-center shadow-sm transform rotate-45">
-              <span className="transform -rotate-45 font-mono tracking-tighter">VS</span>
-            </div>
+          <div className="w-10 h-10 rounded-full bg-stone-100 dark:bg-[#181D28] border border-stone-200 dark:border-white/[0.08] text-stone-700 dark:text-slate-300 font-mono font-bold text-xs flex items-center justify-center">
+            VS
           </div>
-          
-          <div className="mt-3 text-center">
-            <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block font-mono">
+          <div className="mt-2.5 text-center">
+            <span className="text-[10px] font-medium uppercase tracking-wider text-stone-400 dark:text-slate-500 block font-mono">
               Score
             </span>
-            <span className="text-xs font-black text-slate-900 dark:text-white font-mono tabular-nums">
-              {headToHead.wins1} - {headToHead.wins2}
+            <span className="text-xs font-bold text-stone-900 dark:text-white font-mono tabular-nums">
+              {headToHead.wins1} – {headToHead.wins2}
             </span>
           </div>
         </div>
 
-        {/* Advisor 2 Selector & Card (Right Column - 5 Cols) */}
+        {/* Advisor 2 Selector & Card */}
         <div className="md:col-span-5 relative" ref={dropdownRef2}>
-          <div className="bg-white dark:bg-[#141C33] border border-emerald-200 dark:border-emerald-700/60 rounded-xl p-4 sm:p-5 space-y-4 shadow-xs relative overflow-hidden transition-all">
-            {/* Top Accent Hairline */}
-            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-emerald-500 to-teal-400" />
-
+          <div className="kpi-card bg-[#FAF9F6] dark:bg-[#181D28] border border-stone-200/80 dark:border-white/[0.07] rounded-xl p-4 sm:p-5 space-y-4 relative overflow-hidden transition-all">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <span className="w-6 h-6 rounded-full bg-emerald-600 text-white font-black text-xs flex items-center justify-center shadow-xs">
-                  2
-                </span>
-                <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+                <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
+                <span className="text-xs font-semibold text-stone-700 dark:text-slate-300">
                   Comparison Advisor
                 </span>
               </div>
-              <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-md border uppercase font-mono ${getGradeStyle(advisor2.grade)}`}>
+              <span className="text-xs font-mono font-semibold text-stone-600 dark:text-slate-300">
                 Grade {advisor2.grade}
               </span>
             </div>
 
-            {/* Custom Dropdown Trigger */}
             <button
               type="button"
               id="advisor-2-selector-btn"
+              aria-expanded={openSelector === 'adv2'}
               onClick={() => setOpenSelector(openSelector === 'adv2' ? 'none' : 'adv2')}
-              className="w-full flex items-center justify-between gap-3 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 hover:border-emerald-400 dark:hover:border-emerald-400 p-3 rounded-xl shadow-2xs text-left cursor-pointer transition-all group"
+              className="w-full flex items-center justify-between gap-3 bg-white dark:bg-[#131720] border border-stone-200 dark:border-white/[0.08] hover:border-emerald-400 p-3 rounded-xl text-left cursor-pointer transition-all group"
             >
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-950/70 border border-emerald-200 dark:border-emerald-800/70 text-emerald-700 dark:text-emerald-300 font-black text-sm flex items-center justify-center shrink-0">
+                <div className="w-9 h-9 rounded-lg bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200/70 dark:border-emerald-500/20 text-emerald-600 dark:text-emerald-400 font-semibold text-sm flex items-center justify-center shrink-0">
                   {advisor2.name.charAt(0)}
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
-                    <span className="font-black text-sm text-slate-900 dark:text-white truncate group-hover:text-emerald-700 dark:group-hover:text-emerald-400 transition-colors">
+                    <span className="font-semibold text-sm text-stone-900 dark:text-white truncate group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
                       {advisor2.name}
                     </span>
-                    <span className="text-[10px] font-mono text-slate-400">
-                      ({advisor2.employeeId})
+                    <span className="text-[10px] font-mono text-stone-400 dark:text-slate-500">
+                      {advisor2.employeeId}
                     </span>
                   </div>
-                  <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                    <span className="capitalize text-emerald-700 dark:text-emerald-400 font-bold">{advisor2.team} Team</span>
-                    <span>•</span>
+                  <div className="flex items-center gap-1.5 text-[11px] text-stone-500 dark:text-slate-400 truncate">
+                    <span className="capitalize text-emerald-600 dark:text-emerald-400 font-medium">{advisor2.team}</span>
+                    <span>·</span>
                     <span className="truncate">{advisor2.designation}</span>
                   </div>
                 </div>
               </div>
-              <ChevronDown className={`w-4 h-4 text-slate-400 shrink-0 transition-transform ${openSelector === 'adv2' ? 'rotate-180 text-emerald-500' : ''}`} />
+              <ChevronDown className={`w-4 h-4 text-stone-400 shrink-0 transition-transform ${openSelector === 'adv2' ? 'rotate-180 text-emerald-500' : ''}`} />
             </button>
 
-            {/* Quick Metrics Bar for Advisor 2 */}
-            <div className="grid grid-cols-3 gap-2 pt-1 text-center">
-              <div className="bg-slate-50 dark:bg-slate-800/60 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700/80">
-                <span className="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase block">KPI Score</span>
-                <span className="text-base font-black text-emerald-700 dark:text-emerald-400 font-mono">{advisor2.kpiDisplay}</span>
+            <div className="grid grid-cols-3 gap-2 pt-1 text-center divide-x divide-stone-200/70 dark:divide-white/[0.06]">
+              <div>
+                <span className="text-[10px] text-stone-500 dark:text-slate-400 font-medium uppercase block">KPI Score</span>
+                <span className="text-base font-bold text-emerald-600 dark:text-emerald-400 font-mono tabular-nums">{advisor2.kpiDisplay}</span>
               </div>
-              <div className="bg-slate-50 dark:bg-slate-800/60 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700/80">
-                <span className="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase block">Sales</span>
-                <span className="text-sm font-black text-slate-900 dark:text-white font-mono truncate block">৳{(advisor2.sales / 1000).toFixed(0)}k</span>
+              <div>
+                <span className="text-[10px] text-stone-500 dark:text-slate-400 font-medium uppercase block">Sales</span>
+                <span className="text-sm font-bold text-stone-900 dark:text-white font-mono tabular-nums truncate block">৳{(advisor2.sales / 1000).toFixed(0)}k</span>
               </div>
-              <div className="bg-slate-50 dark:bg-slate-800/60 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700/80">
-                <span className="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase block">Reach</span>
-                <span className="text-sm font-black text-slate-900 dark:text-white font-mono">{advisor2.reach}</span>
+              <div>
+                <span className="text-[10px] text-stone-500 dark:text-slate-400 font-medium uppercase block">Reach</span>
+                <span className="text-sm font-bold text-stone-900 dark:text-white font-mono tabular-nums">{advisor2.reach}</span>
               </div>
             </div>
 
-            {/* View Profile Action */}
             {onSelectAdvisor && (
               <button
                 type="button"
                 onClick={() => onSelectAdvisor(advisor2.raw, advisor2.team)}
-                className="w-full flex items-center justify-center gap-1.5 py-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 transition-colors cursor-pointer"
+                className="w-full flex items-center justify-center gap-1.5 pt-2 border-t border-stone-200/70 dark:border-white/[0.06] text-xs font-medium text-stone-600 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors cursor-pointer"
               >
-                <span>View Full Advisor Dossier</span>
-                <ExternalLink className="w-3.5 h-3.5" />
+                <span>View Profile</span>
+                <ExternalLink className="w-3 h-3" />
               </button>
             )}
           </div>
 
-          {/* Searchable Dropdown Overlay 2 */}
           <AnimatePresence>
             {openSelector === 'adv2' && (
               <motion.div
-                initial={{ opacity: 0, y: 8, scale: 0.98 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 8, scale: 0.98 }}
-                transition={{ duration: 0.15 }}
-                className="absolute top-full left-0 right-0 mt-2 z-50 bg-white dark:bg-[#1E293B] border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl overflow-hidden p-3 space-y-2.5 max-h-96 flex flex-col"
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 6 }}
+                transition={{ duration: 0.14 }}
+                className="absolute top-full left-0 right-0 mt-2 z-50 bg-white dark:bg-[#131720] border border-stone-200 dark:border-white/[0.1] rounded-2xl shadow-xl overflow-hidden p-3 space-y-2.5 max-h-96 flex flex-col"
               >
-                {/* Search Bar */}
                 <div className="relative">
-                  <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
                     value={searchQuery2}
                     onChange={(e) => setSearchQuery2(e.target.value)}
                     placeholder="Search advisor by name or ID..."
-                    className="w-full pl-9 pr-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-hidden focus:border-emerald-500"
+                    className="w-full pl-9 pr-3 py-2 bg-[#FAF9F6] dark:bg-[#0F131B] border border-stone-200 dark:border-white/[0.1] rounded-xl text-xs text-stone-900 dark:text-white focus:outline-hidden focus:border-emerald-500"
                     autoFocus
                   />
                 </div>
 
-                {/* Team Filter Pills */}
-                <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800/80 rounded-lg text-xs font-bold">
-                  <button
-                    type="button"
-                    onClick={() => setTeamFilter2('all')}
-                    className={`flex-1 py-1 rounded-md text-[11px] font-extrabold transition-all ${
-                      teamFilter2 === 'all' ? 'bg-white dark:bg-slate-700 text-emerald-700 dark:text-emerald-300 shadow-xs' : 'text-slate-500 dark:text-slate-400'
-                    }`}
-                  >
-                    All ({allAdvisors.length})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setTeamFilter2('stationed')}
-                    className={`flex-1 py-1 rounded-md text-[11px] font-extrabold transition-all ${
-                      teamFilter2 === 'stationed' ? 'bg-white dark:bg-slate-700 text-sky-700 dark:text-sky-300 shadow-xs' : 'text-slate-500 dark:text-slate-400'
-                    }`}
-                  >
-                    Stationed ({stationedAdvisors.length})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setTeamFilter2('virtual')}
-                    className={`flex-1 py-1 rounded-md text-[11px] font-extrabold transition-all ${
-                      teamFilter2 === 'virtual' ? 'bg-white dark:bg-slate-700 text-cyan-700 dark:text-cyan-300 shadow-xs' : 'text-slate-500 dark:text-slate-400'
-                    }`}
-                  >
-                    Virtual ({virtualAdvisors.length})
-                  </button>
+                <div className="flex items-center gap-1 p-1 bg-stone-100 dark:bg-[#0F131B] rounded-lg text-xs font-medium">
+                  {(['all', 'stationed', 'virtual'] as const).map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      onClick={() => setTeamFilter2(t)}
+                      className={`flex-1 py-1 rounded-md text-[11px] font-semibold transition-all capitalize cursor-pointer ${
+                        teamFilter2 === t ? 'bg-white dark:bg-[#1E2433] text-stone-900 dark:text-white shadow-xs' : 'text-stone-500 dark:text-slate-400'
+                      }`}
+                    >
+                      {t} ({t === 'all' ? allAdvisors.length : t === 'stationed' ? stationedAdvisors.length : virtualAdvisors.length})
+                    </button>
+                  ))}
                 </div>
 
-                {/* Advisors Scroll List */}
                 <div className="overflow-y-auto space-y-1 flex-1 pr-1 max-h-56">
                   {filteredList2.length === 0 ? (
-                    <div className="p-4 text-center text-xs text-slate-400">
+                    <div className="p-4 text-center text-xs text-stone-400">
                       No advisors match your search.
                     </div>
                   ) : (
                     filteredList2.map(adv => (
-                      <motion.button
+                      <button
                         key={`select-adv2-${adv.id}`}
                         type="button"
-                        whileHover={{ x: 3, transition: { type: 'spring', stiffness: 400, damping: 25 } }}
-                        whileTap={{ scale: 0.98, transition: { type: 'spring', stiffness: 500, damping: 30 } }}
                         onClick={() => {
                           setAdvisor2Id(adv.id);
                           setOpenSelector('none');
                         }}
-                        className={`w-full flex items-center justify-between p-2 rounded-xl text-left text-xs transition-all cursor-pointer ${
+                        className={`w-full flex items-center justify-between p-2 rounded-xl text-left text-xs transition-colors cursor-pointer ${
                           adv.id === advisor2Id
-                            ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 font-bold'
-                            : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
+                            ? 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-semibold'
+                            : 'hover:bg-stone-100 dark:hover:bg-white/[0.05] text-stone-700 dark:text-slate-300'
                         }`}
                       >
                         <div className="flex items-center gap-2 min-w-0">
-                          <span className="w-7 h-7 rounded-lg bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 font-bold text-xs flex items-center justify-center shrink-0">
+                          <span className="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-semibold text-xs flex items-center justify-center shrink-0">
                             {adv.name.charAt(0)}
                           </span>
                           <div className="min-w-0">
-                            <div className="font-bold truncate">{adv.name}</div>
-                            <div className="text-[10px] text-slate-400 truncate">
-                              {adv.team === 'stationed' ? 'Stationed' : 'Virtual'} • KPI: {adv.kpiDisplay} • ৳{adv.sales.toLocaleString('en-BD')}
+                            <div className="font-semibold truncate">{adv.name}</div>
+                            <div className="text-[10px] text-stone-400 dark:text-slate-400 truncate">
+                              {adv.team === 'stationed' ? 'Stationed' : 'Virtual'} · KPI {adv.kpiDisplay} · ৳{adv.sales.toLocaleString('en-BD')}
                             </div>
                           </div>
                         </div>
                         {adv.id === advisor2Id && (
                           <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                         )}
-                      </motion.button>
+                      </button>
                     ))
                   )}
                 </div>
@@ -944,42 +888,39 @@ export const AdvisorKpiComparison: React.FC<AdvisorKpiComparisonProps> = ({
       </div>
 
       {/* Main Side-by-Side Bar Chart Component */}
-      <div className="bg-white dark:bg-[#1E293B] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4 shadow-xs">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
+      <div className="kpi-card bg-[#FAF9F6] dark:bg-[#181D28] border border-stone-200/80 dark:border-white/[0.07] rounded-2xl p-4 sm:p-5 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-stone-200/70 dark:border-white/[0.06] pb-3">
           <div className="flex items-center gap-2">
-            <TrendingUp className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
-            <h3 className="font-extrabold text-xs sm:text-sm uppercase tracking-wider text-slate-900 dark:text-white">
+            <TrendingUp className="w-4 h-4 text-[var(--brand-primary)] shrink-0" />
+            <h3 className="font-semibold text-sm text-stone-900 dark:text-white">
               Comparative KPI Metrics Chart
             </h3>
-            <span className="text-[10px] text-slate-500 dark:text-slate-400 font-mono">
-              ({chartMode === 'normalized' ? '0-100% Normalized Scale' : 'Raw Values Scale'})
+            <span className="text-[11px] text-stone-500 dark:text-slate-400 font-mono">
+              · {chartMode === 'normalized' ? '0-100% Scale' : 'Raw Metrics'}
             </span>
           </div>
 
-          {/* Chart Mode Controls */}
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center p-0.5 bg-slate-100 dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 shadow-2xs">
+            <div className="flex items-center p-1 bg-stone-200/60 dark:bg-[#0F131B] rounded-lg border border-stone-200/80 dark:border-white/[0.08]">
               <button
                 type="button"
                 onClick={() => setChartMode('normalized')}
-                className={`px-2.5 py-1 rounded-md text-[11px] font-extrabold transition-all cursor-pointer ${
+                className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all cursor-pointer ${
                   chartMode === 'normalized'
-                    ? 'bg-emerald-700 text-white shadow-xs'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                    ? 'bg-white dark:bg-[#1E2433] text-stone-900 dark:text-white shadow-xs'
+                    : 'text-stone-600 dark:text-slate-400 hover:text-stone-900 dark:hover:text-white'
                 }`}
-                title="Normalized 0-100% scale for direct multi-KPI comparison"
               >
                 Benchmark (0-100%)
               </button>
               <button
                 type="button"
                 onClick={() => setChartMode('absolute')}
-                className={`px-2.5 py-1 rounded-md text-[11px] font-extrabold transition-all cursor-pointer ${
+                className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all cursor-pointer ${
                   chartMode === 'absolute'
-                    ? 'bg-emerald-700 text-white shadow-xs'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                    ? 'bg-white dark:bg-[#1E2433] text-stone-900 dark:text-white shadow-xs'
+                    : 'text-stone-600 dark:text-slate-400 hover:text-stone-900 dark:hover:text-white'
                 }`}
-                title="Raw operational numbers"
               >
                 Raw Metrics
               </button>
@@ -1030,45 +971,44 @@ export const AdvisorKpiComparison: React.FC<AdvisorKpiComparisonProps> = ({
                     const isAdv2Leader = Number(val2) > Number(val1);
 
                     return (
-                      <div className="bg-white dark:bg-[#1E293B] border border-slate-200 dark:border-slate-700 rounded-xl p-3 shadow-xl text-xs space-y-2 max-w-xs text-slate-900 dark:text-white">
-                        <div className="font-extrabold text-slate-800 dark:text-slate-100 border-b border-slate-100 dark:border-slate-700 pb-1.5 flex items-center justify-between">
+                      <div className="bg-white/95 dark:bg-[#131720]/95 border border-stone-200 dark:border-white/[0.1] rounded-xl p-3 shadow-lg text-xs space-y-2 max-w-xs text-stone-900 dark:text-white">
+                        <div className="font-semibold text-stone-800 dark:text-slate-100 border-b border-stone-200/70 dark:border-white/[0.08] pb-1.5 flex items-center justify-between">
                           <span>{itemData.metricFull || label}</span>
-                          <span className="text-[10px] text-slate-500 dark:text-slate-400 font-mono">{itemData.unit}</span>
+                          <span className="text-[10px] text-stone-500 dark:text-slate-400 font-mono">{itemData.unit}</span>
                         </div>
 
                         <div className="space-y-1.5">
                           <div className="flex items-center justify-between gap-3">
-                            <div className="flex items-center gap-1.5 text-sky-700 dark:text-sky-400 font-bold">
-                              <span className="w-2.5 h-2.5 rounded-full bg-sky-600" />
+                            <div className="flex items-center gap-1.5 text-sky-600 dark:text-sky-400 font-medium">
+                              <span className="w-2 h-2 rounded-full bg-sky-600" />
                               <span>{advisor1.name}:</span>
                             </div>
                             <div className="flex items-center gap-1">
-                              <span className="font-mono font-black text-slate-900 dark:text-white">{itemData.val1}</span>
-                              {isAdv1Leader && <Crown className="w-3 h-3 text-amber-500 fill-amber-400 inline" />}
+                              <span className="font-mono font-semibold text-stone-900 dark:text-white">{itemData.val1}</span>
+                              {isAdv1Leader && <Crown className="w-3 h-3 text-amber-500 inline" />}
                             </div>
                           </div>
 
                           <div className="flex items-center justify-between gap-3">
-                            <div className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400 font-bold">
-                              <span className="w-2.5 h-2.5 rounded-full bg-emerald-600" />
+                            <div className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-medium">
+                              <span className="w-2 h-2 rounded-full bg-emerald-600" />
                               <span>{advisor2.name}:</span>
                             </div>
                             <div className="flex items-center gap-1">
-                              <span className="font-mono font-black text-slate-900 dark:text-white">{itemData.val2}</span>
-                              {isAdv2Leader && <Crown className="w-3 h-3 text-amber-500 fill-amber-400 inline" />}
+                              <span className="font-mono font-semibold text-stone-900 dark:text-white">{itemData.val2}</span>
+                              {isAdv2Leader && <Crown className="w-3 h-3 text-amber-500 inline" />}
                             </div>
                           </div>
                         </div>
 
-                        {/* Delta Advantage Indicator */}
-                        <div className="pt-1.5 border-t border-slate-100 dark:border-slate-700 flex items-center justify-between text-[11px] font-mono">
-                          <span className="text-slate-500 dark:text-slate-400">Difference:</span>
-                          <span className={Number(val1) >= Number(val2) ? 'text-sky-700 dark:text-sky-400 font-bold' : 'text-emerald-700 dark:text-emerald-400 font-bold'}>
+                        <div className="pt-1.5 border-t border-stone-200/70 dark:border-white/[0.08] flex items-center justify-between text-[11px] font-mono">
+                          <span className="text-stone-500 dark:text-slate-400">Delta:</span>
+                          <span className={Number(val1) >= Number(val2) ? 'text-sky-600 dark:text-sky-400 font-semibold' : 'text-emerald-600 dark:text-emerald-400 font-semibold'}>
                             {Number(val1) > Number(val2) 
                               ? `${advisor1.name.split(' ')[0]} +${Math.abs(Number(val1) - Number(val2)).toFixed(1)}${itemData.unit === '%' ? '%' : ''}`
                               : Number(val2) > Number(val1)
                               ? `${advisor2.name.split(' ')[0]} +${Math.abs(Number(val2) - Number(val1)).toFixed(1)}${itemData.unit === '%' ? '%' : ''}`
-                              : 'Equal Tie'}
+                              : 'Tie'}
                           </span>
                         </div>
                       </div>
@@ -1078,7 +1018,7 @@ export const AdvisorKpiComparison: React.FC<AdvisorKpiComparisonProps> = ({
                 }}
               />
               <Legend
-                wrapperStyle={{ paddingTop: '12px', fontSize: '11px', fontWeight: 700, color: '#64748b' }}
+                wrapperStyle={{ paddingTop: '12px', fontSize: '11px', fontWeight: 600, color: '#64748b' }}
                 formatter={(value) => {
                   if (value === name1) return `${advisor1.name} (${advisor1.team.toUpperCase()})`;
                   if (value === name2) return `${advisor2.name} (${advisor2.team.toUpperCase()})`;
@@ -1086,261 +1026,186 @@ export const AdvisorKpiComparison: React.FC<AdvisorKpiComparisonProps> = ({
                 }}
               />
 
-              {/* Bar 1 for Advisor 1 (Sky Blue) */}
-              <Bar
-                dataKey={name1}
-                fill="url(#advisor1BarGrad)"
-                radius={[6, 6, 0, 0]}
-                maxBarSize={48}
-                animationDuration={600}
-              />
-
-              {/* Bar 2 for Advisor 2 (Emerald Green) */}
-              <Bar
-                dataKey={name2}
-                fill="url(#advisor2BarGrad)"
-                radius={[6, 6, 0, 0]}
-                maxBarSize={48}
-                animationDuration={600}
-              />
+              <Bar dataKey={name1} fill="url(#advisor1BarGrad)" radius={[5, 5, 0, 0]} maxBarSize={44} animationDuration={500} />
+              <Bar dataKey={name2} fill="url(#advisor2BarGrad)" radius={[5, 5, 0, 0]} maxBarSize={44} animationDuration={500} />
             </BarChart>
           </ResponsiveContainer>
         </div>
       </div>
 
       {/* Head-to-Head Detailed KPI Scorecard Matrix */}
-      <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs">
+      <div className="overflow-x-auto rounded-xl border border-stone-200/80 dark:border-white/[0.08]">
         <table className="w-full text-xs text-left tabular-nums">
-          <thead className="bg-slate-100/90 dark:bg-slate-800/90 text-[10px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700">
+          <thead className="bg-[#FAF9F6] dark:bg-[#181D28] text-[10px] font-semibold uppercase tracking-wider text-stone-600 dark:text-slate-300 border-b border-stone-200/80 dark:border-white/[0.08]">
             <tr>
               <th className="py-3 px-4">Performance Metric</th>
-              <th className="py-3 px-4 text-sky-700 dark:text-sky-400 font-black">
+              <th className="py-3 px-4 text-sky-600 dark:text-sky-400 font-semibold">
                 {advisor1.name} <span className="font-normal font-mono opacity-80">({advisor1.team})</span>
               </th>
-              <th className="py-3 px-4 text-emerald-700 dark:text-emerald-400 font-black">
+              <th className="py-3 px-4 text-emerald-600 dark:text-emerald-400 font-semibold">
                 {advisor2.name} <span className="font-normal font-mono opacity-80">({advisor2.team})</span>
               </th>
-              <th className="py-3 px-4 text-center">Variance / Delta</th>
+              <th className="py-3 px-4 text-center">Delta</th>
               <th className="py-3 px-4 text-right">Advantage</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-200 dark:divide-slate-800 font-medium">
-            {/* 1. Overall KPI */}
-            <tr className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
-              <td className="py-3 px-4 flex items-center gap-2 font-bold text-slate-900 dark:text-white">
+          <tbody className="divide-y divide-stone-200/70 dark:divide-white/[0.06] font-medium">
+            <tr className="hover:bg-stone-50/80 dark:hover:bg-[#181D28]/60 transition-colors">
+              <td className="py-3 px-4 flex items-center gap-2 font-semibold text-stone-900 dark:text-white">
                 <Award className="w-4 h-4 text-amber-500 shrink-0" />
                 <span>Overall KPI Score</span>
               </td>
-              <td className="py-3 px-4 font-mono font-bold text-sky-700 dark:text-sky-400">
-                {advisor1.kpiDisplay}
-              </td>
-              <td className="py-3 px-4 font-mono font-bold text-emerald-700 dark:text-emerald-400">
-                {advisor2.kpiDisplay}
-              </td>
-              <td className="py-3 px-4 text-center font-mono font-bold">
+              <td className="py-3 px-4 font-mono font-semibold text-sky-600 dark:text-sky-400">{advisor1.kpiDisplay}</td>
+              <td className="py-3 px-4 font-mono font-semibold text-emerald-600 dark:text-emerald-400">{advisor2.kpiDisplay}</td>
+              <td className="py-3 px-4 text-center font-mono font-semibold">
                 {advisor1.kpiScore !== advisor2.kpiScore ? (
-                  <span className={advisor1.kpiScore > advisor2.kpiScore ? 'text-sky-700 dark:text-sky-400' : 'text-emerald-700 dark:text-emerald-400'}>
+                  <span className={advisor1.kpiScore > advisor2.kpiScore ? 'text-sky-600 dark:text-sky-400' : 'text-emerald-600 dark:text-emerald-400'}>
                     {advisor1.kpiScore > advisor2.kpiScore ? '+' : ''}{(advisor1.kpiScore - advisor2.kpiScore).toFixed(1)}%
                   </span>
-                ) : (
-                  <span className="text-slate-400">0.0%</span>
-                )}
+                ) : <span className="text-stone-400">0.0%</span>}
               </td>
-              <td className="py-3 px-4 text-right">
+              <td className="py-3 px-4 text-right font-mono text-[11px]">
                 {advisor1.kpiScore > advisor2.kpiScore ? (
-                  <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-sky-800 dark:text-sky-300 bg-sky-50 dark:bg-sky-500/15 px-2 py-0.5 rounded-md border border-sky-200 dark:border-sky-500/30">
-                    <Crown className="w-3 h-3 text-amber-400" /> {advisor1.name.split(' ')[0]} (+{(advisor1.kpiScore - advisor2.kpiScore).toFixed(1)}%)
+                  <span className="text-sky-600 dark:text-sky-400 font-semibold">
+                    {advisor1.name.split(' ')[0]} (+{(advisor1.kpiScore - advisor2.kpiScore).toFixed(1)}%)
                   </span>
                 ) : advisor2.kpiScore > advisor1.kpiScore ? (
-                  <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-500/15 px-2 py-0.5 rounded-md border border-emerald-200 dark:border-emerald-500/30">
-                    <Crown className="w-3 h-3 text-amber-400" /> {advisor2.name.split(' ')[0]} (+{(advisor2.kpiScore - advisor1.kpiScore).toFixed(1)}%)
+                  <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
+                    {advisor2.name.split(' ')[0]} (+{(advisor2.kpiScore - advisor1.kpiScore).toFixed(1)}%)
                   </span>
-                ) : (
-                  <span className="text-slate-400 text-[11px]">Tied</span>
-                )}
+                ) : <span className="text-stone-400">Tied</span>}
               </td>
             </tr>
 
-            {/* 2. Sales Revenue */}
-            <tr className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
-              <td className="py-3 px-4 flex items-center gap-2 font-bold text-slate-900 dark:text-white">
+            <tr className="hover:bg-stone-50/80 dark:hover:bg-[#181D28]/60 transition-colors">
+              <td className="py-3 px-4 flex items-center gap-2 font-semibold text-stone-900 dark:text-white">
                 <DollarSign className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                 <span>Final Sales Revenue</span>
               </td>
-              <td className="py-3 px-4 font-mono font-bold text-slate-900 dark:text-white">
-                ৳{advisor1.sales.toLocaleString('en-BD')}
-              </td>
-              <td className="py-3 px-4 font-mono font-bold text-slate-900 dark:text-white">
-                ৳{advisor2.sales.toLocaleString('en-BD')}
-              </td>
-              <td className="py-3 px-4 text-center font-mono font-bold">
+              <td className="py-3 px-4 font-mono font-semibold text-stone-900 dark:text-white">৳{advisor1.sales.toLocaleString('en-BD')}</td>
+              <td className="py-3 px-4 font-mono font-semibold text-stone-900 dark:text-white">৳{advisor2.sales.toLocaleString('en-BD')}</td>
+              <td className="py-3 px-4 text-center font-mono font-semibold">
                 {advisor1.sales !== advisor2.sales ? (
-                  <span className={advisor1.sales > advisor2.sales ? 'text-sky-700 dark:text-sky-400' : 'text-emerald-700 dark:text-emerald-400'}>
+                  <span className={advisor1.sales > advisor2.sales ? 'text-sky-600 dark:text-sky-400' : 'text-emerald-600 dark:text-emerald-400'}>
                     {advisor1.sales > advisor2.sales ? '+' : ''}৳{(advisor1.sales - advisor2.sales).toLocaleString('en-BD')}
                   </span>
-                ) : (
-                  <span className="text-slate-400">৳0</span>
-                )}
+                ) : <span className="text-stone-400">৳0</span>}
               </td>
-              <td className="py-3 px-4 text-right">
+              <td className="py-3 px-4 text-right font-mono text-[11px]">
                 {advisor1.sales > advisor2.sales ? (
-                  <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-sky-800 dark:text-sky-300 bg-sky-50 dark:bg-sky-500/15 px-2 py-0.5 rounded-md border border-sky-200 dark:border-sky-500/30">
-                    <Crown className="w-3 h-3 text-amber-400" /> {advisor1.name.split(' ')[0]} (+৳{(advisor1.sales - advisor2.sales).toLocaleString('en-BD')})
+                  <span className="text-sky-600 dark:text-sky-400 font-semibold">
+                    {advisor1.name.split(' ')[0]} (+৳{(advisor1.sales - advisor2.sales).toLocaleString('en-BD')})
                   </span>
                 ) : advisor2.sales > advisor1.sales ? (
-                  <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-500/15 px-2 py-0.5 rounded-md border border-emerald-200 dark:border-emerald-500/30">
-                    <Crown className="w-3 h-3 text-amber-400" /> {advisor2.name.split(' ')[0]} (+৳{(advisor2.sales - advisor1.sales).toLocaleString('en-BD')})
+                  <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
+                    {advisor2.name.split(' ')[0]} (+৳{(advisor2.sales - advisor1.sales).toLocaleString('en-BD')})
                   </span>
-                ) : (
-                  <span className="text-slate-400 text-[11px]">Tied</span>
-                )}
+                ) : <span className="text-stone-400">Tied</span>}
               </td>
             </tr>
 
-            {/* 3. Reach Calls */}
-            <tr className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
-              <td className="py-3 px-4 flex items-center gap-2 font-bold text-slate-900 dark:text-white">
+            <tr className="hover:bg-stone-50/80 dark:hover:bg-[#181D28]/60 transition-colors">
+              <td className="py-3 px-4 flex items-center gap-2 font-semibold text-stone-900 dark:text-white">
                 <PhoneCall className="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0" />
                 <span>Reach Call Count</span>
               </td>
-              <td className="py-3 px-4 font-mono font-bold text-slate-900 dark:text-white">
-                {advisor1.reach} calls
-              </td>
-              <td className="py-3 px-4 font-mono font-bold text-slate-900 dark:text-white">
-                {advisor2.reach} calls
-              </td>
-              <td className="py-3 px-4 text-center font-mono font-bold">
+              <td className="py-3 px-4 font-mono font-semibold text-stone-900 dark:text-white">{advisor1.reach} calls</td>
+              <td className="py-3 px-4 font-mono font-semibold text-stone-900 dark:text-white">{advisor2.reach} calls</td>
+              <td className="py-3 px-4 text-center font-mono font-semibold">
                 {advisor1.reach !== advisor2.reach ? (
-                  <span className={advisor1.reach > advisor2.reach ? 'text-sky-700 dark:text-sky-400' : 'text-emerald-700 dark:text-emerald-400'}>
+                  <span className={advisor1.reach > advisor2.reach ? 'text-sky-600 dark:text-sky-400' : 'text-emerald-600 dark:text-emerald-400'}>
                     {advisor1.reach > advisor2.reach ? '+' : ''}{advisor1.reach - advisor2.reach}
                   </span>
-                ) : (
-                  <span className="text-slate-400">0</span>
-                )}
+                ) : <span className="text-stone-400">0</span>}
               </td>
-              <td className="py-3 px-4 text-right">
+              <td className="py-3 px-4 text-right font-mono text-[11px]">
                 {advisor1.reach > advisor2.reach ? (
-                  <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-sky-800 dark:text-sky-300 bg-sky-50 dark:bg-sky-500/15 px-2 py-0.5 rounded-md border border-sky-200 dark:border-sky-500/30">
-                    <Crown className="w-3 h-3 text-amber-400" /> {advisor1.name.split(' ')[0]} (+{advisor1.reach - advisor2.reach})
+                  <span className="text-sky-600 dark:text-sky-400 font-semibold">
+                    {advisor1.name.split(' ')[0]} (+{advisor1.reach - advisor2.reach})
                   </span>
                 ) : advisor2.reach > advisor1.reach ? (
-                  <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-500/15 px-2 py-0.5 rounded-md border border-emerald-200 dark:border-emerald-500/30">
-                    <Crown className="w-3 h-3 text-amber-400" /> {advisor2.name.split(' ')[0]} (+{advisor2.reach - advisor1.reach})
+                  <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
+                    {advisor2.name.split(' ')[0]} (+{advisor2.reach - advisor1.reach})
                   </span>
-                ) : (
-                  <span className="text-slate-400 text-[11px]">Tied</span>
-                )}
+                ) : <span className="text-stone-400">Tied</span>}
               </td>
             </tr>
 
-            {/* 4. Exam / Knowledge Audit */}
-            <tr className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
-              <td className="py-3 px-4 flex items-center gap-2 font-bold text-slate-900 dark:text-white">
+            <tr className="hover:bg-stone-50/80 dark:hover:bg-[#181D28]/60 transition-colors">
+              <td className="py-3 px-4 flex items-center gap-2 font-semibold text-stone-900 dark:text-white">
                 <GraduationCap className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
                 <span>Exam Mark</span>
               </td>
-              <td className="py-3 px-4 font-mono font-bold text-slate-900 dark:text-white">
-                {advisor1.examMark}%
-              </td>
-              <td className="py-3 px-4 font-mono font-bold text-slate-900 dark:text-white">
-                {advisor2.examMark}%
-              </td>
-              <td className="py-3 px-4 text-center font-mono font-bold">
+              <td className="py-3 px-4 font-mono font-semibold text-stone-900 dark:text-white">{advisor1.examMark}%</td>
+              <td className="py-3 px-4 font-mono font-semibold text-stone-900 dark:text-white">{advisor2.examMark}%</td>
+              <td className="py-3 px-4 text-center font-mono font-semibold">
                 {advisor1.examMark !== advisor2.examMark ? (
-                  <span className={advisor1.examMark > advisor2.examMark ? 'text-sky-700 dark:text-sky-400' : 'text-emerald-700 dark:text-emerald-400'}>
+                  <span className={advisor1.examMark > advisor2.examMark ? 'text-sky-600 dark:text-sky-400' : 'text-emerald-600 dark:text-emerald-400'}>
                     {advisor1.examMark > advisor2.examMark ? '+' : ''}{(advisor1.examMark - advisor2.examMark).toFixed(0)}%
                   </span>
-                ) : (
-                  <span className="text-slate-400">0%</span>
-                )}
+                ) : <span className="text-stone-400">0%</span>}
               </td>
-              <td className="py-3 px-4 text-right">
+              <td className="py-3 px-4 text-right font-mono text-[11px]">
                 {advisor1.examMark > advisor2.examMark ? (
-                  <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-sky-800 dark:text-sky-300 bg-sky-50 dark:bg-sky-500/15 px-2 py-0.5 rounded-md border border-sky-200 dark:border-sky-500/30">
-                    <Crown className="w-3 h-3 text-amber-400" /> {advisor1.name.split(' ')[0]} (+{(advisor1.examMark - advisor2.examMark).toFixed(0)}%)
+                  <span className="text-sky-600 dark:text-sky-400 font-semibold">
+                    {advisor1.name.split(' ')[0]} (+{(advisor1.examMark - advisor2.examMark).toFixed(0)}%)
                   </span>
                 ) : advisor2.examMark > advisor1.examMark ? (
-                  <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-500/15 px-2 py-0.5 rounded-md border border-emerald-200 dark:border-emerald-500/30">
-                    <Crown className="w-3 h-3 text-amber-400" /> {advisor2.name.split(' ')[0]} (+{(advisor2.examMark - advisor1.examMark).toFixed(0)}%)
+                  <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
+                    {advisor2.name.split(' ')[0]} (+{(advisor2.examMark - advisor1.examMark).toFixed(0)}%)
                   </span>
-                ) : (
-                  <span className="text-slate-400 text-[11px]">Tied</span>
-                )}
+                ) : <span className="text-stone-400">Tied</span>}
               </td>
             </tr>
 
-            {/* 4b. QA Score */}
-            <tr className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
-              <td className="py-3 px-4 flex items-center gap-2 font-bold text-slate-900 dark:text-white">
+            <tr className="hover:bg-stone-50/80 dark:hover:bg-[#181D28]/60 transition-colors">
+              <td className="py-3 px-4 flex items-center gap-2 font-semibold text-stone-900 dark:text-white">
                 <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                 <span>QA Score</span>
               </td>
-              <td className="py-3 px-4 font-mono font-bold text-slate-900 dark:text-white">
-                {advisor1.qaScore > 0 ? `${advisor1.qaScore}%` : '—'}
-              </td>
-              <td className="py-3 px-4 font-mono font-bold text-slate-900 dark:text-white">
-                {advisor2.qaScore > 0 ? `${advisor2.qaScore}%` : '—'}
-              </td>
-              <td className="py-3 px-4 text-center font-mono font-bold">
+              <td className="py-3 px-4 font-mono font-semibold text-stone-900 dark:text-white">{advisor1.qaScore > 0 ? `${advisor1.qaScore}%` : '—'}</td>
+              <td className="py-3 px-4 font-mono font-semibold text-stone-900 dark:text-white">{advisor2.qaScore > 0 ? `${advisor2.qaScore}%` : '—'}</td>
+              <td className="py-3 px-4 text-center font-mono font-semibold">
                 {advisor1.qaScore !== advisor2.qaScore ? (
-                  <span className={advisor1.qaScore > advisor2.qaScore ? 'text-sky-700 dark:text-sky-400' : 'text-emerald-700 dark:text-emerald-400'}>
+                  <span className={advisor1.qaScore > advisor2.qaScore ? 'text-sky-600 dark:text-sky-400' : 'text-emerald-600 dark:text-emerald-400'}>
                     {advisor1.qaScore > advisor2.qaScore ? '+' : ''}{(advisor1.qaScore - advisor2.qaScore).toFixed(0)}%
                   </span>
-                ) : (
-                  <span className="text-slate-400">0%</span>
-                )}
+                ) : <span className="text-stone-400">0%</span>}
               </td>
-              <td className="py-3 px-4 text-right">
+              <td className="py-3 px-4 text-right font-mono text-[11px]">
                 {advisor1.qaScore > advisor2.qaScore ? (
-                  <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-sky-800 dark:text-sky-300 bg-sky-50 dark:bg-sky-500/15 px-2 py-0.5 rounded-md border border-sky-200 dark:border-sky-500/30">
-                    <Crown className="w-3 h-3 text-amber-400" /> {advisor1.name.split(' ')[0]} (+{(advisor1.qaScore - advisor2.qaScore).toFixed(0)}%)
+                  <span className="text-sky-600 dark:text-sky-400 font-semibold">
+                    {advisor1.name.split(' ')[0]} (+{(advisor1.qaScore - advisor2.qaScore).toFixed(0)}%)
                   </span>
                 ) : advisor2.qaScore > advisor1.qaScore ? (
-                  <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-500/15 px-2 py-0.5 rounded-md border border-emerald-200 dark:border-emerald-500/30">
-                    <Crown className="w-3 h-3 text-amber-400" /> {advisor2.name.split(' ')[0]} (+{(advisor2.qaScore - advisor1.qaScore).toFixed(0)}%)
+                  <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
+                    {advisor2.name.split(' ')[0]} (+{(advisor2.qaScore - advisor1.qaScore).toFixed(0)}%)
                   </span>
-                ) : (
-                  <span className="text-slate-400 text-[11px]">Tied</span>
-                )}
+                ) : <span className="text-stone-400">Tied</span>}
               </td>
             </tr>
 
-            {/* 5. Performance Grade */}
-            <tr className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
-              <td className="py-3 px-4 flex items-center gap-2 font-bold text-slate-900 dark:text-white">
+            <tr className="hover:bg-stone-50/80 dark:hover:bg-[#181D28]/60 transition-colors">
+              <td className="py-3 px-4 flex items-center gap-2 font-semibold text-stone-900 dark:text-white">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                <span>Performance Tier / Grade</span>
+                <span>Performance Grade</span>
               </td>
-              <td className="py-3 px-4">
-                <span className={`inline-block text-[10px] font-extrabold px-2 py-0.5 rounded-md border uppercase font-mono ${getGradeStyle(advisor1.grade)}`}>
-                  Grade {advisor1.grade}
-                </span>
-              </td>
-              <td className="py-3 px-4">
-                <span className={`inline-block text-[10px] font-extrabold px-2 py-0.5 rounded-md border uppercase font-mono ${getGradeStyle(advisor2.grade)}`}>
-                  Grade {advisor2.grade}
-                </span>
-              </td>
-              <td className="py-3 px-4 text-center font-mono text-slate-500 dark:text-slate-400 text-[11px]">
+              <td className="py-3 px-4 font-mono font-semibold text-stone-800 dark:text-slate-200">Grade {advisor1.grade}</td>
+              <td className="py-3 px-4 font-mono font-semibold text-stone-800 dark:text-slate-200">Grade {advisor2.grade}</td>
+              <td className="py-3 px-4 text-center font-mono text-stone-500 dark:text-slate-400 text-[11px]">
                 {advisor1.grade === advisor2.grade ? 'Same Tier' : `${advisor1.grade} vs ${advisor2.grade}`}
               </td>
-              <td className="py-3 px-4 text-right">
+              <td className="py-3 px-4 text-right font-semibold text-[11px]">
                 {advisor1.grade < advisor2.grade ? (
-                  <span className="text-sky-700 dark:text-sky-400 font-bold text-[11px]">
-                    {advisor1.name.split(' ')[0]} Higher Tier
-                  </span>
+                  <span className="text-sky-600 dark:text-sky-400">{advisor1.name.split(' ')[0]} Higher</span>
                 ) : advisor2.grade < advisor1.grade ? (
-                  <span className="text-emerald-700 dark:text-emerald-400 font-bold text-[11px]">
-                    {advisor2.name.split(' ')[0]} Higher Tier
-                  </span>
-                ) : (
-                  <span className="text-slate-400 text-[11px]">Equal Tier</span>
-                )}
+                  <span className="text-emerald-600 dark:text-emerald-400">{advisor2.name.split(' ')[0]} Higher</span>
+                ) : <span className="text-stone-400">Equal Tier</span>}
               </td>
             </tr>
           </tbody>
         </table>
       </div>
-    </motion.div>
+    </div>
   );
 };

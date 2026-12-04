@@ -184,7 +184,7 @@ export const AutoSyncBar: React.FC<AutoSyncBarProps> = React.memo(({
                 ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-500/30 text-emerald-600 dark:text-emerald-400 shadow-2xs' 
                 : 'bg-slate-100 dark:bg-[#15223c] border-slate-200 dark:border-[#24355a] text-slate-400 dark:text-slate-400'
             }`}>
-              <Zap className={`w-3.5 h-3.5 ${isSyncing ? 'animate-bounce text-indigo-600' : 'text-emerald-600 dark:text-emerald-400'}`} />
+              <Zap className={`w-3.5 h-3.5 ${isSyncing ? 'text-[var(--brand-primary)]' : 'text-emerald-600 dark:text-emerald-400'}`} />
             </div>
           </div>
 

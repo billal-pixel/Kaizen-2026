@@ -226,100 +226,91 @@ export const ExecutiveCondensedTable: React.FC<ExecutiveCondensedTableProps> = (
   return (
     <div className="space-y-6 animate-fadeIn">
       {/* 1. EXECUTIVE OPERATIONAL ROLLUP MATRIX */}
-      <div id="executive-rollup-section" className="bg-white dark:bg-[#1C2541] border border-sky-200/80 dark:border-slate-700/80 rounded-xl shadow-xs overflow-hidden">
-        <div className="p-4 sm:p-5 border-b border-sky-200/80 dark:border-[#1e2c4a] flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-sky-50/70 dark:bg-[#15223c]/50">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-sky-500/15 border border-sky-500/30 text-sky-600 dark:text-sky-400">
+      <div id="executive-rollup-section" className="main-card bg-white dark:bg-[#131720] border border-stone-200/80 dark:border-white/[0.08] rounded-2xl shadow-2xs overflow-hidden">
+        <div className="p-5 sm:p-6 border-b border-stone-200/80 dark:border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#FAF9F6] dark:bg-[#181D28]">
+          <div className="flex items-center gap-3">
+            <div className="p-2 rounded-xl bg-sky-50 dark:bg-sky-500/10 border border-sky-200/70 dark:border-sky-500/20 text-sky-600 dark:text-sky-400">
               <Layers className="w-4 h-4" />
             </div>
             <div>
-              <h2 className="text-sm sm:text-base font-black text-slate-900 dark:text-slate-100 tracking-tight">
+              <h2 className="text-base font-semibold text-stone-900 dark:text-white tracking-tight">
                 Executive Division Rollup Matrix
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Consolidated operational telemetry & revenue distribution across organizational hubs
+              <p className="text-xs text-stone-500 dark:text-slate-400">
+                Consolidated operational metrics &amp; revenue distribution across divisions
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2 text-xs font-mono font-bold text-slate-600 dark:text-slate-300">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-sky-50 dark:bg-[#15223c] text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-500/30">
+          <div className="flex items-center gap-2 text-xs font-mono font-medium text-stone-600 dark:text-slate-300">
+            <span className="inline-flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full bg-sky-500" />
               {stationedAdvisors.length + virtualAdvisors.length} Total Reps
             </span>
           </div>
         </div>
 
-        {/* High-Density Rollup Table */}
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
-              <tr className="bg-sky-50/90 dark:bg-[#15223c] text-slate-700 dark:text-slate-200 font-extrabold uppercase tracking-wider text-[10px] border-b border-sky-200/80 dark:border-[#1e2c4a]">
-                <th className="py-3.5 px-4 font-bold">Operational Unit</th>
-                <th className="py-3.5 px-3 text-center font-bold">Headcount</th>
-                <th className="py-3.5 px-4 text-right font-bold">Total Revenue</th>
-                <th className="py-3.5 px-3 text-right font-bold">Rev Share</th>
-                <th className="py-3.5 px-4 text-right font-bold">Avg Rev / Rep</th>
-                <th className="py-3.5 px-3 text-center font-bold">Avg KPI</th>
-                <th className="py-3.5 px-4 text-center font-bold">Quality Grades (A / B / C / D / PIP)</th>
-                <th className="py-3.5 px-3 text-right font-bold">Total Calls</th>
-                <th className="py-3.5 px-3 text-right font-bold">Avg Calls</th>
-                <th className="py-3.5 px-3 text-center font-bold">Action</th>
+              <tr className="bg-[#FAF9F6] dark:bg-[#181D28] text-stone-600 dark:text-slate-300 font-semibold uppercase tracking-wider text-[10px] border-b border-stone-200/80 dark:border-white/[0.08]">
+                <th className="py-3.5 px-4">Operational Unit</th>
+                <th className="py-3.5 px-3 text-center">Headcount</th>
+                <th className="py-3.5 px-4 text-right">Total Revenue</th>
+                <th className="py-3.5 px-3 text-right">Rev Share</th>
+                <th className="py-3.5 px-4 text-right">Avg Rev / Rep</th>
+                <th className="py-3.5 px-3 text-center">Avg KPI</th>
+                <th className="py-3.5 px-4 text-center">Grades (A · B · C · D · P)</th>
+                <th className="py-3.5 px-3 text-right">Total Calls</th>
+                <th className="py-3.5 px-3 text-right">Avg Calls</th>
+                <th className="py-3.5 px-3 text-center">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-sky-100 dark:divide-[#1e2c4a]/60 font-medium">
-              {/* Row 1: Stationed Division */}
-              <tr className="hover:bg-indigo-50/50 dark:hover:bg-[#15223c]/60 transition-colors">
+            <tbody className="divide-y divide-stone-200/70 dark:divide-white/[0.06] font-medium">
+              <tr className="hover:bg-stone-50/80 dark:hover:bg-[#181D28]/70 transition-colors">
                 <td className="py-3.5 px-4">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-2.5 h-2.5 rounded-full bg-indigo-500 shrink-0" />
+                    <div className="w-2 h-2 rounded-full bg-indigo-500 shrink-0" />
                     <div>
-                      <span className="font-extrabold text-slate-900 dark:text-slate-100 text-xs sm:text-sm">Stationed Hub</span>
-                      <p className="text-[10px] text-slate-500 dark:text-slate-400">On-site Advisor Center</p>
+                      <span className="font-semibold text-stone-900 dark:text-white text-xs sm:text-sm">Stationed Hub</span>
+                      <p className="text-[11px] text-stone-500 dark:text-slate-400">On-site Advisor Center</p>
                     </div>
                   </div>
                 </td>
-                <td className="py-3.5 px-3 text-center font-mono font-bold text-slate-800 dark:text-slate-200">
+                <td className="py-3.5 px-3 text-center font-mono font-semibold text-stone-800 dark:text-slate-200 tabular-nums">
                   {stationedAdvisors.length}
                 </td>
-                <td className="py-3.5 px-4 text-right font-mono font-black text-slate-900 dark:text-slate-100">
+                <td className="py-3.5 px-4 text-right font-mono font-semibold text-stone-900 dark:text-white tabular-nums">
                   ৳{stationedSales.toLocaleString('en-BD')}
                 </td>
-                <td className="py-3.5 px-3 text-right">
-                  <span className="font-mono font-bold text-indigo-600 dark:text-indigo-400">
-                    {totalSales > 0 ? ((stationedSales / totalSales) * 100).toFixed(1) : '0.0'}%
-                  </span>
+                <td className="py-3.5 px-3 text-right font-mono font-semibold text-indigo-600 dark:text-indigo-400 tabular-nums">
+                  {totalSales > 0 ? ((stationedSales / totalSales) * 100).toFixed(1) : '0.0'}%
                 </td>
-                <td className="py-3.5 px-4 text-right font-mono font-bold text-slate-700 dark:text-slate-300">
+                <td className="py-3.5 px-4 text-right font-mono text-stone-700 dark:text-slate-300 tabular-nums">
                   ৳{Math.round(stationedSales / (stationedAdvisors.length || 1)).toLocaleString('en-BD')}
                 </td>
                 <td className="py-3.5 px-3 text-center">
-                  <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-mono font-extrabold ${
-                    avgStationedKpi >= 80 
-                      ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/30' 
-                      : 'bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-500/30'
-                  }`}>
+                  <span className={`font-mono font-semibold tabular-nums ${avgStationedKpi >= 80 ? 'text-emerald-600 dark:text-emerald-400' : 'text-indigo-600 dark:text-indigo-400'}`}>
                     {avgStationedKpi.toFixed(1)}%
                   </span>
                 </td>
-                <td className="py-3.5 px-4 text-center">
-                  <div className="inline-flex items-center gap-1 p-1 bg-slate-100/80 dark:bg-[#15223c] rounded-lg border border-slate-200/80 dark:border-[#24355a] text-[10px] font-mono font-bold">
-                    <span className="px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300" title="Grade A Count">{stationedGradeCounts.A}A</span>
-                    <span className="px-1.5 py-0.5 rounded bg-indigo-100 dark:bg-indigo-950/80 text-indigo-800 dark:text-indigo-300" title="Grade B Count">{stationedGradeCounts.B}B</span>
-                    <span className="px-1.5 py-0.5 rounded bg-purple-100 dark:bg-purple-950/80 text-purple-800 dark:text-purple-300" title="Grade C Count">{stationedGradeCounts.C}C</span>
-                    <span className="px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300" title="Grade D Count">{stationedGradeCounts.D}D</span>
-                    <span className="px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-950/80 text-rose-800 dark:text-rose-300" title="PIP Count">{stationedGradeCounts.PIP}P</span>
-                  </div>
+                <td className="py-3.5 px-4 text-center font-mono text-[11px] tabular-nums text-stone-600 dark:text-slate-300">
+                  <span className="text-emerald-600 dark:text-emerald-400 font-semibold">{stationedGradeCounts.A}A</span> ·{' '}
+                  <span className="text-indigo-600 dark:text-indigo-400 font-semibold">{stationedGradeCounts.B}B</span> ·{' '}
+                  <span className="text-purple-600 dark:text-purple-400 font-semibold">{stationedGradeCounts.C}C</span> ·{' '}
+                  <span className="text-amber-600 dark:text-amber-400 font-semibold">{stationedGradeCounts.D}D</span> ·{' '}
+                  <span className="text-rose-600 dark:text-rose-400 font-semibold">{stationedGradeCounts.PIP}P</span>
                 </td>
-                <td className="py-3.5 px-3 text-right font-mono font-bold text-slate-800 dark:text-slate-200">
+                <td className="py-3.5 px-3 text-right font-mono font-semibold text-stone-800 dark:text-slate-200 tabular-nums">
                   {totalStationedReach.toLocaleString('en-BD')}
                 </td>
-                <td className="py-3.5 px-3 text-right font-mono text-slate-600 dark:text-slate-400">
+                <td className="py-3.5 px-3 text-right font-mono text-stone-500 dark:text-slate-400 tabular-nums">
                   {Math.round(totalStationedReach / (stationedAdvisors.length || 1))}
                 </td>
                 <td className="py-3.5 px-3 text-center">
                   <button
+                    type="button"
                     onClick={() => onNavigateTab('stationed')}
-                    className="p-1.5 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 dark:hover:bg-indigo-500/20 rounded-lg transition-colors cursor-pointer"
+                    className="p-1.5 text-stone-500 hover:text-[var(--brand-primary)] hover:bg-stone-100 dark:hover:bg-white/[0.06] rounded-lg transition-colors cursor-pointer"
                     title="Explore Stationed Hub"
                   >
                     <ChevronRight className="w-4 h-4" />
@@ -327,59 +318,51 @@ export const ExecutiveCondensedTable: React.FC<ExecutiveCondensedTableProps> = (
                 </td>
               </tr>
 
-              {/* Row 2: Virtual Division */}
-              <tr className="hover:bg-rose-50/50 dark:hover:bg-[#15223c]/60 transition-colors">
+              <tr className="hover:bg-stone-50/80 dark:hover:bg-[#181D28]/70 transition-colors">
                 <td className="py-3.5 px-4">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0" />
+                    <div className="w-2 h-2 rounded-full bg-rose-500 shrink-0" />
                     <div>
-                      <span className="font-extrabold text-slate-900 dark:text-slate-100 text-xs sm:text-sm">Virtual Hub</span>
-                      <p className="text-[10px] text-slate-500 dark:text-slate-400">Remote Operations Center</p>
+                      <span className="font-semibold text-stone-900 dark:text-white text-xs sm:text-sm">Virtual Hub</span>
+                      <p className="text-[11px] text-stone-500 dark:text-slate-400">Remote Operations Center</p>
                     </div>
                   </div>
                 </td>
-                <td className="py-3.5 px-3 text-center font-mono font-bold text-slate-800 dark:text-slate-200">
+                <td className="py-3.5 px-3 text-center font-mono font-semibold text-stone-800 dark:text-slate-200 tabular-nums">
                   {virtualAdvisors.length}
                 </td>
-                <td className="py-3.5 px-4 text-right font-mono font-black text-slate-900 dark:text-slate-100">
+                <td className="py-3.5 px-4 text-right font-mono font-semibold text-stone-900 dark:text-white tabular-nums">
                   ৳{virtualSales.toLocaleString('en-BD')}
                 </td>
-                <td className="py-3.5 px-3 text-right">
-                  <span className="font-mono font-bold text-rose-600 dark:text-rose-400">
-                    {totalSales > 0 ? ((virtualSales / totalSales) * 100).toFixed(1) : '0.0'}%
-                  </span>
+                <td className="py-3.5 px-3 text-right font-mono font-semibold text-rose-600 dark:text-rose-400 tabular-nums">
+                  {totalSales > 0 ? ((virtualSales / totalSales) * 100).toFixed(1) : '0.0'}%
                 </td>
-                <td className="py-3.5 px-4 text-right font-mono font-bold text-slate-700 dark:text-slate-300">
+                <td className="py-3.5 px-4 text-right font-mono text-stone-700 dark:text-slate-300 tabular-nums">
                   ৳{Math.round(virtualSales / (virtualAdvisors.length || 1)).toLocaleString('en-BD')}
                 </td>
                 <td className="py-3.5 px-3 text-center">
-                  <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-mono font-extrabold ${
-                    avgVirtualKpi >= 80 
-                      ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/30' 
-                      : 'bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-500/30'
-                  }`}>
+                  <span className={`font-mono font-semibold tabular-nums ${avgVirtualKpi >= 80 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
                     {avgVirtualKpi.toFixed(1)}%
                   </span>
                 </td>
-                <td className="py-3.5 px-4 text-center">
-                  <div className="inline-flex items-center gap-1 p-1 bg-slate-100/80 dark:bg-[#15223c] rounded-lg border border-slate-200/80 dark:border-[#24355a] text-[10px] font-mono font-bold">
-                    <span className="px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300" title="Grade A Count">{virtualGradeCounts.A}A</span>
-                    <span className="px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-950/80 text-blue-800 dark:text-blue-300" title="Grade B Count">{virtualGradeCounts.B}B</span>
-                    <span className="px-1.5 py-0.5 rounded bg-purple-100 dark:bg-purple-950/80 text-purple-800 dark:text-purple-300" title="Grade C Count">{virtualGradeCounts.C}C</span>
-                    <span className="px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300" title="Grade D Count">{virtualGradeCounts.D}D</span>
-                    <span className="px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-950/80 text-rose-800 dark:text-rose-300" title="PIP Count">{virtualGradeCounts.PIP}P</span>
-                  </div>
+                <td className="py-3.5 px-4 text-center font-mono text-[11px] tabular-nums text-stone-600 dark:text-slate-300">
+                  <span className="text-emerald-600 dark:text-emerald-400 font-semibold">{virtualGradeCounts.A}A</span> ·{' '}
+                  <span className="text-sky-600 dark:text-sky-400 font-semibold">{virtualGradeCounts.B}B</span> ·{' '}
+                  <span className="text-purple-600 dark:text-purple-400 font-semibold">{virtualGradeCounts.C}C</span> ·{' '}
+                  <span className="text-amber-600 dark:text-amber-400 font-semibold">{virtualGradeCounts.D}D</span> ·{' '}
+                  <span className="text-rose-600 dark:text-rose-400 font-semibold">{virtualGradeCounts.PIP}P</span>
                 </td>
-                <td className="py-3.5 px-3 text-right font-mono font-bold text-slate-800 dark:text-slate-200">
+                <td className="py-3.5 px-3 text-right font-mono font-semibold text-stone-800 dark:text-slate-200 tabular-nums">
                   {totalVirtualReach.toLocaleString('en-BD')}
                 </td>
-                <td className="py-3.5 px-3 text-right font-mono text-slate-600 dark:text-slate-400">
+                <td className="py-3.5 px-3 text-right font-mono text-stone-500 dark:text-slate-400 tabular-nums">
                   {Math.round(totalVirtualReach / (virtualAdvisors.length || 1))}
                 </td>
                 <td className="py-3.5 px-3 text-center">
                   <button
+                    type="button"
                     onClick={() => onNavigateTab('virtual')}
-                    className="p-1.5 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-500/20 rounded-lg transition-colors cursor-pointer"
+                    className="p-1.5 text-stone-500 hover:text-rose-500 hover:bg-stone-100 dark:hover:bg-white/[0.06] rounded-lg transition-colors cursor-pointer"
                     title="Explore Virtual Hub"
                   >
                     <ChevronRight className="w-4 h-4" />
@@ -387,49 +370,46 @@ export const ExecutiveCondensedTable: React.FC<ExecutiveCondensedTableProps> = (
                 </td>
               </tr>
 
-              {/* Row 3: Consolidated Total Summary */}
-              <tr className="bg-sky-50/90 dark:bg-[#15223c] font-extrabold border-t-2 border-sky-200 dark:border-[#24355a]">
-                <td className="py-3.5 px-4 text-slate-900 dark:text-slate-100">
+              <tr className="bg-[#FAF9F6] dark:bg-[#181D28] font-semibold border-t border-stone-200 dark:border-white/[0.1]">
+                <td className="py-3.5 px-4 text-stone-900 dark:text-white">
                   <div className="flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0" />
+                    <Sparkles className="w-4 h-4 text-[var(--brand-primary)] shrink-0" />
                     <div>
-                      <span className="text-xs sm:text-sm font-black uppercase tracking-tight">Team Kaizen Consolidated</span>
-                      <p className="text-[10px] text-slate-500 dark:text-slate-400 font-normal">Entire Combined Sales Fleet</p>
+                      <span className="text-xs sm:text-sm font-semibold">Team Kaizen Consolidated</span>
+                      <p className="text-[11px] text-stone-500 dark:text-slate-400 font-normal">Combined Sales Fleet</p>
                     </div>
                   </div>
                 </td>
-                <td className="py-3.5 px-3 text-center font-mono font-black text-slate-900 dark:text-slate-100">
+                <td className="py-3.5 px-3 text-center font-mono font-bold text-stone-900 dark:text-white tabular-nums">
                   {stationedAdvisors.length + virtualAdvisors.length}
                 </td>
-                <td className="py-3.5 px-4 text-right font-mono font-black text-slate-900 dark:text-slate-100 text-sm">
+                <td className="py-3.5 px-4 text-right font-mono font-bold text-stone-900 dark:text-white text-sm tabular-nums">
                   ৳{totalSales.toLocaleString('en-BD')}
                 </td>
-                <td className="py-3.5 px-3 text-right font-mono font-black text-emerald-600 dark:text-emerald-400">
+                <td className="py-3.5 px-3 text-right font-mono font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">
                   100.0%
                 </td>
-                <td className="py-3.5 px-4 text-right font-mono font-black text-slate-900 dark:text-slate-100">
+                <td className="py-3.5 px-4 text-right font-mono font-semibold text-stone-900 dark:text-white tabular-nums">
                   ৳{Math.round(totalSales / ((stationedAdvisors.length + virtualAdvisors.length) || 1)).toLocaleString('en-BD')}
                 </td>
-                <td className="py-3.5 px-3 text-center font-mono font-black text-sky-600 dark:text-sky-400">
+                <td className="py-3.5 px-3 text-center font-mono font-bold text-[var(--brand-primary)] tabular-nums">
                   {overallTeamKpi.toFixed(1)}%
                 </td>
-                <td className="py-3.5 px-4 text-center">
-                  <div className="inline-flex items-center gap-1 p-1 bg-sky-100/80 dark:bg-[#10192e] rounded-lg border border-sky-200 dark:border-[#24355a] text-[10px] font-mono font-black">
-                    <span className="px-1.5 py-0.5 rounded bg-emerald-200 dark:bg-emerald-900/60 text-emerald-900 dark:text-emerald-200">{combinedGradeCounts.A}A</span>
-                    <span className="px-1.5 py-0.5 rounded bg-sky-200 dark:bg-sky-900/60 text-sky-900 dark:text-sky-200">{combinedGradeCounts.B}B</span>
-                    <span className="px-1.5 py-0.5 rounded bg-purple-200 dark:bg-purple-900/60 text-purple-900 dark:text-purple-200">{combinedGradeCounts.C}C</span>
-                    <span className="px-1.5 py-0.5 rounded bg-amber-200 dark:bg-amber-900/60 text-amber-900 dark:text-amber-200">{combinedGradeCounts.D}D</span>
-                    <span className="px-1.5 py-0.5 rounded bg-rose-200 dark:bg-rose-900/60 text-rose-900 dark:text-rose-200">{combinedGradeCounts.PIP}P</span>
-                  </div>
+                <td className="py-3.5 px-4 text-center font-mono text-[11px] tabular-nums">
+                  <span className="text-emerald-600 dark:text-emerald-400 font-semibold">{combinedGradeCounts.A}A</span> ·{' '}
+                  <span className="text-sky-600 dark:text-sky-400 font-semibold">{combinedGradeCounts.B}B</span> ·{' '}
+                  <span className="text-purple-600 dark:text-purple-400 font-semibold">{combinedGradeCounts.C}C</span> ·{' '}
+                  <span className="text-amber-600 dark:text-amber-400 font-semibold">{combinedGradeCounts.D}D</span> ·{' '}
+                  <span className="text-rose-600 dark:text-rose-400 font-semibold">{combinedGradeCounts.PIP}P</span>
                 </td>
-                <td className="py-3.5 px-3 text-right font-mono font-black text-slate-900 dark:text-slate-100">
+                <td className="py-3.5 px-3 text-right font-mono font-semibold text-stone-900 dark:text-white tabular-nums">
                   {totalReachCalls.toLocaleString('en-BD')}
                 </td>
-                <td className="py-3.5 px-3 text-right font-mono font-black text-slate-700 dark:text-slate-300">
+                <td className="py-3.5 px-3 text-right font-mono text-stone-700 dark:text-slate-300 tabular-nums">
                   {Math.round(totalReachCalls / ((stationedAdvisors.length + virtualAdvisors.length) || 1))}
                 </td>
                 <td className="py-3.5 px-3 text-center">
-                  <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-extrabold">All Active</span>
+                  <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">Active</span>
                 </td>
               </tr>
             </tbody>
@@ -438,80 +418,56 @@ export const ExecutiveCondensedTable: React.FC<ExecutiveCondensedTableProps> = (
       </div>
 
       {/* 2. MASTER CONDENSED ALL-ADVISORS PERFORMANCE TABLE */}
-      <div id="master-advisor-table-section" className="bg-white dark:bg-[#1C2541] border border-sky-200/80 dark:border-slate-700/80 rounded-xl shadow-xs overflow-hidden space-y-4 p-6">
-        {/* Controls Toolbar: Title, Search, Division Filter, Grade Filter, Page Size */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-sky-200/80 dark:border-[#1e2c4a] pb-4">
+      <div id="master-advisor-table-section" className="main-card bg-white dark:bg-[#131720] border border-stone-200/80 dark:border-white/[0.08] rounded-2xl shadow-2xs overflow-hidden space-y-4 p-6">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-stone-200/80 dark:border-white/[0.08] pb-4">
           <div>
             <div className="flex items-center gap-2">
               <Trophy className="w-4 h-4 text-amber-500" />
-              <h2 className="text-base font-black text-slate-900 dark:text-slate-100 tracking-tight">
+              <h2 className="text-base font-semibold text-stone-900 dark:text-white tracking-tight">
                 Advisor Performance Roster
               </h2>
-              <span className="text-[11px] font-mono font-bold bg-sky-50 dark:bg-[#15223c] text-sky-800 dark:text-sky-300 px-2 py-0.5 rounded-md border border-sky-200/80 dark:border-[#24355a]">
-                {filteredAdvisors.length} of {unifiedAdvisors.length} Reps
+              <span className="text-xs font-mono text-stone-500 dark:text-slate-400">
+                · {filteredAdvisors.length} of {unifiedAdvisors.length}
               </span>
             </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              High-density master index with instant search, multi-column sort, and direct profile inspection
+            <p className="text-xs text-stone-500 dark:text-slate-400 mt-0.5">
+              High-density master index with instant search, multi-column sort, and profile inspection
             </p>
           </div>
 
-          {/* Filters Grid */}
-          <div className="flex flex-wrap items-center gap-2.5">
-            {/* Search Input */}
+          <div className="flex flex-wrap items-center gap-2">
             <div className="relative min-w-[200px] flex-1 sm:flex-initial">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-3.5 h-3.5 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={searchTerm}
                 onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
                 placeholder="Search advisor name..."
-                className="w-full pl-8 pr-3 py-1.5 text-xs bg-sky-50/70 dark:bg-[#15223c] border border-sky-200/80 dark:border-[#24355a] rounded-xl text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-sky-500"
+                className="w-full pl-8 pr-3 py-1.5 text-xs bg-[#FAF9F6] dark:bg-[#0F131B] border border-stone-200 dark:border-white/[0.1] rounded-xl text-stone-900 dark:text-slate-100 placeholder-stone-400 focus:outline-none focus:border-[var(--brand-primary)]"
               />
             </div>
 
-            {/* Division Filter */}
-            <div className="flex items-center gap-1 bg-sky-50/70 dark:bg-[#15223c] p-1 rounded-xl border border-sky-200/80 dark:border-[#24355a] text-xs">
-              <button
-                type="button"
-                onClick={() => { setDivisionFilter('all'); setCurrentPage(1); }}
-                className={`px-2.5 py-1 rounded-lg font-bold transition-all cursor-pointer ${
-                  divisionFilter === 'all'
-                    ? 'bg-white dark:bg-[#10192e] text-slate-900 dark:text-slate-100 shadow-xs border border-sky-200 dark:border-[#24355a]'
-                    : 'text-slate-600 hover:text-slate-900 dark:hover:text-slate-200'
-                }`}
-              >
-                All
-              </button>
-              <button
-                type="button"
-                onClick={() => { setDivisionFilter('stationed'); setCurrentPage(1); }}
-                className={`px-2.5 py-1 rounded-lg font-bold transition-all cursor-pointer ${
-                  divisionFilter === 'stationed'
-                    ? 'bg-sky-600 text-white shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900 dark:hover:text-slate-200'
-                }`}
-              >
-                Stationed
-              </button>
-              <button
-                type="button"
-                onClick={() => { setDivisionFilter('virtual'); setCurrentPage(1); }}
-                className={`px-2.5 py-1 rounded-lg font-bold transition-all cursor-pointer ${
-                  divisionFilter === 'virtual'
-                    ? 'bg-rose-600 text-white shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900 dark:hover:text-slate-200'
-                }`}
-              >
-                Virtual
-              </button>
+            <div className="flex items-center gap-0.5 bg-stone-100 dark:bg-[#0F131B] p-1 rounded-xl border border-stone-200/80 dark:border-white/[0.08] text-xs">
+              {(['all', 'stationed', 'virtual'] as const).map((div) => (
+                <button
+                  key={div}
+                  type="button"
+                  onClick={() => { setDivisionFilter(div); setCurrentPage(1); }}
+                  className={`px-2.5 py-1 rounded-lg font-semibold transition-all cursor-pointer capitalize ${
+                    divisionFilter === div
+                      ? 'bg-white dark:bg-[#1E2433] text-stone-900 dark:text-white shadow-xs'
+                      : 'text-stone-600 dark:text-slate-400 hover:text-stone-900 dark:hover:text-white'
+                  }`}
+                >
+                  {div}
+                </button>
+              ))}
             </div>
 
-            {/* Grade Filter Dropdown */}
             <select
               value={gradeFilter}
               onChange={(e) => { setGradeFilter(e.target.value); setCurrentPage(1); }}
-              className="py-1.5 px-3 text-xs bg-sky-50/70 dark:bg-[#15223c] border border-sky-200/80 dark:border-[#24355a] rounded-xl text-slate-800 dark:text-slate-200 font-bold focus:outline-none focus:border-sky-500 cursor-pointer"
+              className="py-1.5 px-3 text-xs bg-[#FAF9F6] dark:bg-[#0F131B] border border-stone-200 dark:border-white/[0.1] rounded-xl text-stone-800 dark:text-slate-200 font-medium focus:outline-none focus:border-[var(--brand-primary)] cursor-pointer"
             >
               <option value="all">All Grades</option>
               <option value="A">Grade A (Exceeds)</option>
@@ -521,11 +477,10 @@ export const ExecutiveCondensedTable: React.FC<ExecutiveCondensedTableProps> = (
               <option value="PIP">Grade PIP (Critical)</option>
             </select>
 
-            {/* Page Size Density Selector */}
             <select
               value={pageSize}
               onChange={(e) => { setPageSize(Number(e.target.value)); setCurrentPage(1); }}
-              className="py-1.5 px-2 text-xs bg-sky-50/70 dark:bg-[#15223c] border border-sky-200/80 dark:border-[#24355a] rounded-xl text-slate-800 dark:text-slate-200 font-bold focus:outline-none focus:border-sky-500 cursor-pointer"
+              className="py-1.5 px-2.5 text-xs bg-[#FAF9F6] dark:bg-[#0F131B] border border-stone-200 dark:border-white/[0.1] rounded-xl text-stone-800 dark:text-slate-200 font-medium focus:outline-none focus:border-[var(--brand-primary)] cursor-pointer"
             >
               <option value={10}>10 rows</option>
               <option value={15}>15 rows</option>
@@ -536,54 +491,53 @@ export const ExecutiveCondensedTable: React.FC<ExecutiveCondensedTableProps> = (
           </div>
         </div>
 
-        {/* Master Table */}
-        <div className="overflow-x-auto rounded-xl border border-sky-200/80 dark:border-[#1e2c4a]">
+        <div className="overflow-x-auto rounded-xl border border-stone-200/80 dark:border-white/[0.08]">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
-              <tr className="bg-sky-50/90 dark:bg-[#15223c] text-slate-700 dark:text-slate-300 font-extrabold uppercase tracking-wider text-[10px] border-b border-sky-200/80 dark:border-[#1e2c4a]">
-                <th className="py-3 px-3 text-center w-12 cursor-pointer hover:text-slate-900 dark:hover:text-slate-100" onClick={() => handleSort('sales')}>
+              <tr className="bg-[#FAF9F6] dark:bg-[#181D28] text-stone-600 dark:text-slate-300 font-semibold uppercase tracking-wider text-[10px] border-b border-stone-200/80 dark:border-white/[0.08]">
+                <th className="py-3 px-3 text-center w-12 cursor-pointer hover:text-stone-900 dark:hover:text-white" onClick={() => handleSort('sales')}>
                   <div className="flex items-center justify-center gap-1">
                     <span>#</span>
                     <ArrowUpDown className="w-3 h-3 opacity-60" />
                   </div>
                 </th>
-                <th className="py-3 px-4 cursor-pointer hover:text-slate-900 dark:hover:text-slate-100" onClick={() => handleSort('name')}>
+                <th className="py-3 px-4 cursor-pointer hover:text-stone-900 dark:hover:text-white" onClick={() => handleSort('name')}>
                   <div className="flex items-center gap-1">
                     <span>Advisor Name</span>
                     {sortField === 'name' ? (sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />) : <ArrowUpDown className="w-3 h-3 opacity-60" />}
                   </div>
                 </th>
-                <th className="py-3 px-3 cursor-pointer hover:text-slate-900 dark:hover:text-slate-100" onClick={() => handleSort('team')}>
+                <th className="py-3 px-3 cursor-pointer hover:text-stone-900 dark:hover:text-white" onClick={() => handleSort('team')}>
                   <div className="flex items-center gap-1">
                     <span>Division</span>
                     {sortField === 'team' ? (sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />) : <ArrowUpDown className="w-3 h-3 opacity-60" />}
                   </div>
                 </th>
-                <th className="py-3 px-4 text-right cursor-pointer hover:text-slate-900 dark:hover:text-slate-100" onClick={() => handleSort('sales')}>
+                <th className="py-3 px-4 text-right cursor-pointer hover:text-stone-900 dark:hover:text-white" onClick={() => handleSort('sales')}>
                   <div className="flex items-center justify-end gap-1">
                     <span>Sales Revenue</span>
-                    {sortField === 'sales' ? (sortOrder === 'asc' ? <ArrowUp className="w-3 h-3 text-indigo-400" /> : <ArrowDown className="w-3 h-3 text-indigo-400" />) : <ArrowUpDown className="w-3 h-3 opacity-60" />}
+                    {sortField === 'sales' ? (sortOrder === 'asc' ? <ArrowUp className="w-3 h-3 text-[var(--brand-primary)]" /> : <ArrowDown className="w-3 h-3 text-[var(--brand-primary)]" />) : <ArrowUpDown className="w-3 h-3 opacity-60" />}
                   </div>
                 </th>
-                <th className="py-3 px-3 text-center cursor-pointer hover:text-slate-900 dark:hover:text-slate-100" onClick={() => handleSort('kpi')}>
+                <th className="py-3 px-3 text-center cursor-pointer hover:text-stone-900 dark:hover:text-white" onClick={() => handleSort('kpi')}>
                   <div className="flex items-center justify-center gap-1">
                     <span>KPI Score</span>
                     {sortField === 'kpi' ? (sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />) : <ArrowUpDown className="w-3 h-3 opacity-60" />}
                   </div>
                 </th>
-                <th className="py-3 px-3 text-center cursor-pointer hover:text-slate-900 dark:hover:text-slate-100" onClick={() => handleSort('grade')}>
+                <th className="py-3 px-3 text-center cursor-pointer hover:text-stone-900 dark:hover:text-white" onClick={() => handleSort('grade')}>
                   <div className="flex items-center justify-center gap-1">
                     <span>Grade</span>
                     {sortField === 'grade' ? (sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />) : <ArrowUpDown className="w-3 h-3 opacity-60" />}
                   </div>
                 </th>
-                <th className="py-3 px-3 text-right cursor-pointer hover:text-slate-900 dark:hover:text-slate-100" onClick={() => handleSort('reach')}>
+                <th className="py-3 px-3 text-right cursor-pointer hover:text-stone-900 dark:hover:text-white" onClick={() => handleSort('reach')}>
                   <div className="flex items-center justify-end gap-1">
                     <span>Reach Calls</span>
                     {sortField === 'reach' ? (sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />) : <ArrowUpDown className="w-3 h-3 opacity-60" />}
                   </div>
                 </th>
-                <th className="py-3 px-3 text-center cursor-pointer hover:text-slate-900 dark:hover:text-slate-100" onClick={() => handleSort('quality')}>
+                <th className="py-3 px-3 text-center cursor-pointer hover:text-stone-900 dark:hover:text-white" onClick={() => handleSort('quality')}>
                   <div className="flex items-center justify-center gap-1">
                     <span>Quality / Exam</span>
                     {sortField === 'quality' ? (sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />) : <ArrowUpDown className="w-3 h-3 opacity-60" />}
@@ -593,10 +547,10 @@ export const ExecutiveCondensedTable: React.FC<ExecutiveCondensedTableProps> = (
                 <th className="py-3 px-3 text-center">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200 dark:divide-[#1e2c4a]/60 font-medium">
+            <tbody className="divide-y divide-stone-200/70 dark:divide-white/[0.06] font-medium">
               {paginatedAdvisors.length === 0 ? (
                 <tr>
-                  <td colSpan={10} className="text-center py-8 text-slate-500 dark:text-slate-400">
+                  <td colSpan={10} className="text-center py-8 text-stone-500 dark:text-slate-400">
                     No advisors match the selected search and filter criteria.
                   </td>
                 </tr>
@@ -604,145 +558,100 @@ export const ExecutiveCondensedTable: React.FC<ExecutiveCondensedTableProps> = (
                 paginatedAdvisors.map((adv, idx) => {
                   const globalRank = (currentPage - 1) * (pageSize === -1 ? 0 : pageSize) + idx + 1;
                   return (
-                    <motion.tr
+                    <tr
                       key={adv.id}
-                      initial={{ opacity: 0, y: 4 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.15, delay: Math.min(idx * 0.015, 0.2) }}
-                      whileHover={{
-                        x: 4,
-                        transition: { type: 'spring', stiffness: 400, damping: 25 }
-                      }}
-                      whileTap={{
-                        scale: 0.996,
-                        transition: { type: 'spring', stiffness: 500, damping: 30 }
-                      }}
                       onClick={() => onSelectAdvisor(adv.raw, adv.team.toLowerCase() as any)}
-                      className="hover:bg-slate-50 dark:hover:bg-[#15223c]/50 cursor-pointer transition-colors group"
+                      className="hover:bg-stone-50/90 dark:hover:bg-[#181D28]/70 cursor-pointer transition-colors group"
                     >
-                      {/* Rank Column */}
-                      <td className="py-2.5 px-3 text-center">
-                        <div className="flex items-center justify-center">
-                          {globalRank === 1 ? (
-                            <span className="w-6 h-6 rounded-md bg-amber-400 text-slate-950 flex items-center justify-center font-black text-xs shadow-2xs">
-                              <Crown className="w-3.5 h-3.5 fill-slate-950" />
-                            </span>
-                          ) : globalRank === 2 ? (
-                            <span className="w-6 h-6 rounded-md bg-slate-300 text-slate-900 flex items-center justify-center font-black text-xs">
-                              2
-                            </span>
-                          ) : globalRank === 3 ? (
-                            <span className="w-6 h-6 rounded-md bg-amber-700 text-amber-100 flex items-center justify-center font-black text-xs">
-                              3
-                            </span>
-                          ) : (
-                            <span className="text-slate-500 dark:text-slate-400 font-mono text-xs">
-                              {globalRank}
-                            </span>
-                          )}
-                        </div>
+                      <td className="py-3 px-3 text-center">
+                        <span className={`font-mono text-xs tabular-nums ${
+                          globalRank === 1
+                            ? 'text-amber-500 font-bold'
+                            : globalRank <= 3
+                            ? 'text-stone-800 dark:text-slate-200 font-semibold'
+                            : 'text-stone-400 dark:text-slate-500'
+                        }`}>
+                          #{globalRank}
+                        </span>
                       </td>
 
-                      {/* Name Column */}
-                      <td className="py-2.5 px-4">
+                      <td className="py-3 px-4">
                         <div className="flex flex-col">
-                          <span className="font-extrabold text-slate-900 dark:text-slate-100 text-xs sm:text-sm group-hover:text-indigo-600 dark:group-hover:text-indigo-300 transition-colors">
+                          <span className="font-semibold text-stone-900 dark:text-white text-xs sm:text-sm group-hover:text-[var(--brand-primary)] transition-colors">
                             {adv.name}
                           </span>
-                          <span className="text-[10px] text-slate-500 dark:text-slate-400 truncate max-w-[240px] flex items-center gap-1.5 flex-wrap">
-                            {adv.employeeId && <span className="font-mono font-semibold">{adv.employeeId}</span>}
-                            {adv.subTeam && (
-                              <>
-                                <span>•</span>
-                                <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/60">
-                                  {adv.subTeam}
-                                </span>
-                              </>
-                            )}
-                            <span>•</span>
-                            <span>{adv.designation}</span>
+                          <span className="text-[11px] text-stone-500 dark:text-slate-400 truncate max-w-[260px]">
+                            {[adv.employeeId, adv.subTeam, adv.designation].filter(Boolean).join(' · ')}
                           </span>
                         </div>
                       </td>
 
-                      {/* Division Column */}
-                      <td className="py-2.5 px-3">
-                        <span className={`inline-flex items-center gap-1 text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-md border font-mono ${
-                          adv.team === 'Stationed'
-                            ? 'bg-blue-50 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-500/30'
-                            : 'bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-500/30'
+                      <td className="py-3 px-3">
+                        <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${
+                          adv.team === 'Stationed' ? 'text-sky-600 dark:text-sky-400' : 'text-rose-600 dark:text-rose-400'
                         }`}>
-                          <span className={`w-1.5 h-1.5 rounded-full ${adv.team === 'Stationed' ? 'bg-blue-600' : 'bg-rose-500'}`} />
+                          <span className={`w-1.5 h-1.5 rounded-full ${adv.team === 'Stationed' ? 'bg-sky-500' : 'bg-rose-500'}`} />
                           {adv.team}
                         </span>
                       </td>
 
-                      {/* Sales Revenue Column */}
-                      <td className="py-2.5 px-4 text-right">
+                      <td className="py-3 px-4 text-right">
                         <div className="flex flex-col items-end">
-                          <span className="font-mono font-black text-slate-900 dark:text-slate-100 text-xs sm:text-sm">
+                          <span className="font-mono font-semibold text-stone-900 dark:text-white text-xs sm:text-sm tabular-nums">
                             ৳{adv.sales.toLocaleString('en-BD')}
                           </span>
-                          <span className="text-[10px] text-slate-500 dark:text-slate-400 font-mono">
-                            {totalSales > 0 ? ((adv.sales / totalSales) * 100).toFixed(1) : 0}% of fleet
+                          <span className="text-[10px] text-stone-500 dark:text-slate-400 font-mono tabular-nums">
+                            {totalSales > 0 ? ((adv.sales / totalSales) * 100).toFixed(1) : 0}% share
                           </span>
                         </div>
                       </td>
 
-                      {/* KPI Score Column */}
-                      <td className="py-2.5 px-3 text-center">
-                        <span className="font-mono font-extrabold text-xs px-2 py-0.5 rounded bg-slate-100 dark:bg-[#15223c] text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-[#24355a]">
+                      <td className="py-3 px-3 text-center">
+                        <span className="font-mono font-semibold text-xs text-stone-900 dark:text-white tabular-nums">
                           {adv.kpiDisplay}
                         </span>
                       </td>
 
-                      {/* Grade Column */}
-                      <td className="py-2.5 px-3 text-center">
-                        <span className={`text-[10px] font-extrabold font-mono px-2 py-0.5 rounded border uppercase tracking-wider ${
+                      <td className="py-3 px-3 text-center">
+                        <span className={`text-[11px] font-mono font-semibold ${
                           adv.grade === 'A'
-                            ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-500/30'
+                            ? 'text-emerald-600 dark:text-emerald-400'
                             : adv.grade === 'B'
-                            ? 'bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-400 border-indigo-200 dark:border-indigo-500/30'
+                            ? 'text-sky-600 dark:text-sky-400'
                             : adv.grade === 'C'
-                            ? 'bg-purple-50 dark:bg-purple-500/15 text-purple-700 dark:text-purple-400 border-purple-200 dark:border-purple-500/30'
-                            : adv.grade === 'D'
-                            ? 'bg-orange-50 dark:bg-orange-950/80 text-orange-700 dark:text-orange-300 border-orange-200 dark:border-orange-800/60'
-                            : 'bg-rose-50 dark:bg-rose-950/80 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800/60'
+                            ? 'text-amber-600 dark:text-amber-400'
+                            : 'text-rose-600 dark:text-rose-400'
                         }`}>
                           {adv.grade}
                         </span>
                       </td>
 
-                      {/* Reach Calls Column */}
-                      <td className="py-2.5 px-3 text-right font-mono font-bold text-slate-800 dark:text-slate-200">
+                      <td className="py-3 px-3 text-right font-mono font-medium text-stone-800 dark:text-slate-200 tabular-nums">
                         {adv.reach.toLocaleString('en-BD')}
                       </td>
 
-                      {/* Quality / Exam Column */}
-                      <td className="py-2.5 px-3 text-center font-mono text-[11px] text-slate-700 dark:text-slate-300">
+                      <td className="py-3 px-3 text-center font-mono text-[11px] text-stone-600 dark:text-slate-300 tabular-nums">
                         {adv.qualityLabel}
                       </td>
 
-                      {/* Talk Time Column */}
-                      <td className="py-2.5 px-3 text-center font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                      <td className="py-3 px-3 text-center font-mono text-[11px] text-stone-500 dark:text-slate-400 tabular-nums">
                         {adv.talkTime}
                       </td>
 
-                      {/* Action Column */}
-                      <td className="py-2.5 px-3 text-center">
+                      <td className="py-3 px-3 text-center">
                         <button
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
                             onSelectAdvisor(adv.raw, adv.team.toLowerCase() as any);
                           }}
-                          className="px-2 py-1 rounded bg-indigo-50 dark:bg-indigo-500/15 hover:bg-indigo-100 dark:hover:bg-indigo-500/25 text-indigo-700 dark:text-indigo-300 font-extrabold text-[10px] transition-colors border border-indigo-200 dark:border-indigo-500/30 inline-flex items-center gap-1 cursor-pointer"
+                          className="text-stone-500 dark:text-slate-400 hover:text-[var(--brand-primary)] font-medium text-xs transition-colors inline-flex items-center gap-1 cursor-pointer"
                         >
-                          <Eye className="w-3 h-3" />
+                          <Eye className="w-3.5 h-3.5" />
                           <span>Inspect</span>
                         </button>
                       </td>
-                    </motion.tr>
+                    </tr>
                   );
                 })
               )}
@@ -750,18 +659,17 @@ export const ExecutiveCondensedTable: React.FC<ExecutiveCondensedTableProps> = (
           </table>
         </div>
 
-        {/* Pagination & Footer */}
         {pageSize !== -1 && totalPages > 1 && (
-          <div className="flex items-center justify-between pt-2 border-t border-slate-200 dark:border-[#1e2c4a] text-xs">
-            <span className="text-slate-500 dark:text-slate-400 font-medium">
-              Showing page <strong>{currentPage}</strong> of <strong>{totalPages}</strong> ({filteredAdvisors.length} total entries)
+          <div className="flex items-center justify-between pt-2 border-t border-stone-200/80 dark:border-white/[0.08] text-xs">
+            <span className="text-stone-500 dark:text-slate-400 font-medium">
+              Page <strong className="text-stone-800 dark:text-slate-200">{currentPage}</strong> of <strong className="text-stone-800 dark:text-slate-200">{totalPages}</strong> · {filteredAdvisors.length} entries
             </span>
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
                 disabled={currentPage === 1}
                 onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                className="px-3 py-1 rounded-lg border border-slate-200 dark:border-[#24355a] text-slate-700 dark:text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-100 dark:hover:bg-[#15223c] transition-colors font-bold cursor-pointer"
+                className="px-3 py-1.5 rounded-lg border border-stone-200 dark:border-white/[0.1] text-stone-700 dark:text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-stone-100 dark:hover:bg-white/[0.05] transition-colors font-medium cursor-pointer"
               >
                 Previous
               </button>
@@ -769,7 +677,7 @@ export const ExecutiveCondensedTable: React.FC<ExecutiveCondensedTableProps> = (
                 type="button"
                 disabled={currentPage === totalPages}
                 onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-                className="px-3 py-1 rounded-lg border border-slate-200 dark:border-[#24355a] text-slate-700 dark:text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-100 dark:hover:bg-[#15223c] transition-colors font-bold cursor-pointer"
+                className="px-3 py-1.5 rounded-lg border border-stone-200 dark:border-white/[0.1] text-stone-700 dark:text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-stone-100 dark:hover:bg-white/[0.05] transition-colors font-medium cursor-pointer"
               >
                 Next
               </button>

@@ -584,13 +584,13 @@ export const ThreeBackground: React.FC<ThreeBackgroundProps> = React.memo(({
 
   if (!enabled) return null;
 
-  // Prominent sky-blue 3D presence across whole background
+  // Tasteful ambient 3D presence that frames margins without competing with foreground text
   const opacityClass =
     intensity === 'subtle'
-      ? 'opacity-50 dark:opacity-60'
+      ? 'opacity-20 dark:opacity-25'
       : intensity === 'vivid'
-      ? 'opacity-95 dark:opacity-95'
-      : 'opacity-75 dark:opacity-85';
+      ? 'opacity-50 dark:opacity-60'
+      : 'opacity-30 dark:opacity-35';
 
   return (
     <div

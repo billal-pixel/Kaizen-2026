@@ -18,8 +18,36 @@ interface MonthlyTargetPlannerProps {
 }
 
 type AssignmentScope = 'team' | 'individual';
-type TeamGroup = 'all' | 'stationed' | 'virtual' | 'Star' | 'Elite' | 'Achiever' | 'Newbie';
+type TeamGroup =
+  | 'all'
+  | 'stationed'
+  | 'virtual'
+  | 'station_star'
+  | 'station_elite'
+  | 'station_achiever'
+  | 'station_riser'
+  | 'virtual_elite'
+  | 'virtual_achiever'
+  | 'virtual_newbie'
+  | 'Star'
+  | 'Elite'
+  | 'Achiever'
+  | 'Riser'
+  | 'Newbie';
 type DistributionMode = 'per_advisor' | 'split_total';
+
+const GROUP_DEFAULT_SALES: Partial<Record<TeamGroup, number>> = {
+  station_star: 650000,
+  station_elite: 450000,
+  station_achiever: 250000,
+  station_riser: 60000,
+  virtual_elite: 400000,
+  virtual_achiever: 250000,
+  virtual_newbie: 50000,
+  Star: 650000,
+  Riser: 60000,
+  Newbie: 50000,
+};
 
 export const MonthlyTargetPlanner: React.FC<MonthlyTargetPlannerProps> = ({
   stationedAdvisors,
@@ -28,12 +56,12 @@ export const MonthlyTargetPlanner: React.FC<MonthlyTargetPlannerProps> = ({
   onShowToast,
 }) => {
   const [scope, setScope] = useState<AssignmentScope>('team');
-  const [selectedMonth, setSelectedMonth] = useState<string>('2026-11');
+  const [selectedMonth, setSelectedMonth] = useState<string>('2026-12');
 
   // Team / Sub-team state
-  const [teamGroup, setTeamGroup] = useState<TeamGroup>('stationed');
+  const [teamGroup, setTeamGroup] = useState<TeamGroup>('station_elite');
   const [distributionMode, setDistributionMode] = useState<DistributionMode>('per_advisor');
-  const [teamSalesInput, setTeamSalesInput] = useState<string>('150000');
+  const [teamSalesInput, setTeamSalesInput] = useState<string>('450000');
   const [teamCallsInput, setTeamCallsInput] = useState<string>('80');
 
   // Individual advisor state
@@ -80,10 +108,19 @@ export const MonthlyTargetPlanner: React.FC<MonthlyTargetPlannerProps> = ({
   // Matching advisors for Team scope
   const matchingTeamAdvisors = useMemo(() => {
     return allAdvisors.filter((a) => {
+      const sub = a.subTeam.trim().toLowerCase();
       if (teamGroup === 'all') return true;
       if (teamGroup === 'stationed') return a.division === 'stationed';
       if (teamGroup === 'virtual') return a.division === 'virtual';
-      return a.subTeam.toLowerCase() === teamGroup.toLowerCase();
+      if (teamGroup === 'station_star') return a.division === 'stationed' && (sub === 'star' || sub === 'star squad');
+      if (teamGroup === 'station_elite') return a.division === 'stationed' && sub === 'elite';
+      if (teamGroup === 'station_achiever') return a.division === 'stationed' && sub === 'achiever';
+      if (teamGroup === 'station_riser') return a.division === 'stationed' && (sub === 'riser' || sub === 'newbie');
+      if (teamGroup === 'virtual_elite') return a.division === 'virtual' && sub === 'elite';
+      if (teamGroup === 'virtual_achiever') return a.division === 'virtual' && sub === 'achiever';
+      if (teamGroup === 'virtual_newbie') return a.division === 'virtual' && sub === 'newbie';
+      if (teamGroup === 'Star') return sub === 'star' || sub === 'star squad';
+      return sub === teamGroup.toLowerCase();
     });
   }, [allAdvisors, teamGroup]);
 
@@ -179,7 +216,7 @@ export const MonthlyTargetPlanner: React.FC<MonthlyTargetPlannerProps> = ({
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-slate-200/80 dark:border-slate-800">
         <div>
           <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
-            <span className="uppercase tracking-wider text-sky-600 dark:text-sky-400 font-bold">
+            <span className="uppercase tracking-wider text-[var(--brand-primary)] font-bold">
               Target Configurator
             </span>
             <span aria-hidden="true">·</span>
@@ -213,7 +250,7 @@ export const MonthlyTargetPlanner: React.FC<MonthlyTargetPlannerProps> = ({
               onClick={() => setScope('team')}
               className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                 scope === 'team'
-                  ? 'bg-sky-600 text-white shadow-2xs'
+                  ? 'bg-[var(--brand-primary)] text-white shadow-2xs'
                   : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
@@ -225,7 +262,7 @@ export const MonthlyTargetPlanner: React.FC<MonthlyTargetPlannerProps> = ({
               onClick={() => setScope('individual')}
               className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                 scope === 'individual'
-                  ? 'bg-sky-600 text-white shadow-2xs'
+                  ? 'bg-[var(--brand-primary)] text-white shadow-2xs'
                   : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
@@ -247,16 +284,37 @@ export const MonthlyTargetPlanner: React.FC<MonthlyTargetPlannerProps> = ({
               </label>
               <select
                 value={teamGroup}
-                onChange={(e) => setTeamGroup(e.target.value as TeamGroup)}
-                className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 rounded-xl text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:border-sky-500"
+                onChange={(e) => {
+                  const next = e.target.value as TeamGroup;
+                  setTeamGroup(next);
+                  const preset = GROUP_DEFAULT_SALES[next];
+                  if (preset && distributionMode === 'per_advisor') {
+                    setTeamSalesInput(String(preset));
+                  }
+                  if (next.startsWith('virtual')) setTeamCallsInput('100');
+                  else if (next.startsWith('station')) setTeamCallsInput('80');
+                }}
+                className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 rounded-xl text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:border-[var(--brand-primary)]"
               >
-                <option value="all">All Advisors ({allAdvisors.length})</option>
-                <option value="stationed">Stationed Team ({stationedAdvisors.length})</option>
-                <option value="virtual">Virtual Team ({virtualAdvisors.length})</option>
-                <option value="Star">Sub-Team: Star</option>
-                <option value="Elite">Sub-Team: Elite</option>
-                <option value="Achiever">Sub-Team: Achiever</option>
-                <option value="Newbie">Sub-Team: Newbie</option>
+                <optgroup label="Main Team + Sub-Team (Dec '26 Slabs)">
+                  <option value="station_star">Station · Star Squad (৳650k)</option>
+                  <option value="station_elite">Station · Elite (৳450k)</option>
+                  <option value="station_achiever">Station · Achiever (৳250k)</option>
+                  <option value="station_riser">Station · Riser (৳60k)</option>
+                  <option value="virtual_elite">Virtual · Elite (৳400k)</option>
+                  <option value="virtual_achiever">Virtual · Achiever (৳250k)</option>
+                  <option value="virtual_newbie">Virtual · Newbie (৳50k)</option>
+                </optgroup>
+                <optgroup label="Divisions &amp; Broad Sub-Teams">
+                  <option value="all">All Advisors ({allAdvisors.length})</option>
+                  <option value="stationed">Stationed Team ({stationedAdvisors.length})</option>
+                  <option value="virtual">Virtual Team ({virtualAdvisors.length})</option>
+                  <option value="Star">Sub-Team: Star / Star Squad</option>
+                  <option value="Elite">Sub-Team: Elite (Both)</option>
+                  <option value="Achiever">Sub-Team: Achiever (Both)</option>
+                  <option value="Riser">Sub-Team: Riser</option>
+                  <option value="Newbie">Sub-Team: Newbie</option>
+                </optgroup>
               </select>
             </div>
 
@@ -268,7 +326,7 @@ export const MonthlyTargetPlanner: React.FC<MonthlyTargetPlannerProps> = ({
               <select
                 value={distributionMode}
                 onChange={(e) => setDistributionMode(e.target.value as DistributionMode)}
-                className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 rounded-xl text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:border-sky-500"
+                className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 rounded-xl text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:border-[var(--brand-primary)]"
               >
                 <option value="per_advisor">Same Quota Per Advisor</option>
                 <option value="split_total">Split Team Total Evenly</option>
@@ -290,12 +348,12 @@ export const MonthlyTargetPlanner: React.FC<MonthlyTargetPlannerProps> = ({
                   step={500}
                   value={teamSalesInput}
                   onChange={(e) => setTeamSalesInput(e.target.value)}
-                  placeholder="e.g. 150000"
-                  className="w-full pl-9 pr-4 py-2.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 rounded-xl text-sm font-mono font-bold text-slate-900 dark:text-white focus:outline-none focus:border-sky-500"
+                  placeholder="e.g. 450000"
+                  className="w-full pl-9 pr-4 py-2.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 rounded-xl text-sm font-mono font-bold text-slate-900 dark:text-white focus:outline-none focus:border-[var(--brand-primary)]"
                 />
               </div>
               <div className="flex flex-wrap items-center gap-1.5 mt-2">
-                {[100000, 150000, 200000].map((preset) => {
+                {[50000, 60000, 250000, 400000, 450000, 650000].map((preset) => {
                   const active = Number(teamSalesInput) === preset;
                   return (
                     <button
@@ -304,8 +362,8 @@ export const MonthlyTargetPlanner: React.FC<MonthlyTargetPlannerProps> = ({
                       onClick={() => setTeamSalesInput(String(preset))}
                       className={`px-2 py-0.5 rounded-md text-[11px] font-mono font-bold border transition-colors cursor-pointer ${
                         active
-                          ? 'bg-sky-600 text-white border-sky-600'
-                          : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-sky-400'
+                          ? 'bg-[var(--brand-primary)] text-white border-[var(--brand-primary)]'
+                          : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-[var(--brand-soft-border)]'
                       }`}
                     >
                       ৳{preset / 1000}k
@@ -329,7 +387,7 @@ export const MonthlyTargetPlanner: React.FC<MonthlyTargetPlannerProps> = ({
                   value={teamCallsInput}
                   onChange={(e) => setTeamCallsInput(e.target.value)}
                   placeholder="e.g. 80"
-                  className="w-full pl-9 pr-4 py-2.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 rounded-xl text-sm font-mono font-bold text-slate-900 dark:text-white focus:outline-none focus:border-sky-500"
+                  className="w-full pl-9 pr-4 py-2.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 rounded-xl text-sm font-mono font-bold text-slate-900 dark:text-white focus:outline-none focus:border-[var(--brand-primary)]"
                 />
               </div>
               <div className="flex flex-wrap items-center gap-1.5 mt-2">
@@ -342,8 +400,8 @@ export const MonthlyTargetPlanner: React.FC<MonthlyTargetPlannerProps> = ({
                       onClick={() => setTeamCallsInput(String(preset))}
                       className={`px-2 py-0.5 rounded-md text-[11px] font-mono font-bold border transition-colors cursor-pointer ${
                         active
-                          ? 'bg-sky-600 text-white border-sky-600'
-                          : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-sky-400'
+                          ? 'bg-[var(--brand-primary)] text-white border-[var(--brand-primary)]'
+                          : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-[var(--brand-soft-border)]'
                       }`}
                     >
                       {preset} calls
@@ -355,7 +413,7 @@ export const MonthlyTargetPlanner: React.FC<MonthlyTargetPlannerProps> = ({
           </div>
 
           {/* Live Preview & Submit Bar */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 rounded-xl p-4 sm:p-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 rounded-xl p-4 sm:p-5 tabular-nums">
             <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs sm:text-sm">
               <div>
                 <span className="text-slate-500 dark:text-slate-400">Advisors Affected: </span>
@@ -363,7 +421,7 @@ export const MonthlyTargetPlanner: React.FC<MonthlyTargetPlannerProps> = ({
               </div>
               <div>
                 <span className="text-slate-500 dark:text-slate-400">Per Advisor: </span>
-                <span className="font-mono font-bold text-sky-600 dark:text-sky-400">
+                <span className="font-mono font-bold text-[var(--brand-primary)]">
                   ৳{teamPreview.perAdvisorSales.toLocaleString()}
                 </span>
                 <span className="text-slate-400 mx-1.5">·</span>
@@ -386,7 +444,7 @@ export const MonthlyTargetPlanner: React.FC<MonthlyTargetPlannerProps> = ({
             <button
               type="submit"
               disabled={teamPreview.count === 0}
-              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 disabled:opacity-50 text-white text-xs sm:text-sm font-bold shadow-xs transition-colors cursor-pointer shrink-0"
+              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] disabled:opacity-50 text-white text-xs sm:text-sm font-bold shadow-xs transition-colors cursor-pointer shrink-0"
             >
               <Check className="w-4 h-4" />
               <span>Apply to {teamPreview.count} Advisors</span>
@@ -404,7 +462,7 @@ export const MonthlyTargetPlanner: React.FC<MonthlyTargetPlannerProps> = ({
               <select
                 value={selectedAdvisorId}
                 onChange={(e) => setSelectedAdvisorId(e.target.value)}
-                className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 rounded-xl text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:border-sky-500"
+                className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 rounded-xl text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:border-[var(--brand-primary)]"
               >
                 {allAdvisors.map((adv) => (
                   <option key={adv.id} value={adv.id}>
@@ -429,11 +487,11 @@ export const MonthlyTargetPlanner: React.FC<MonthlyTargetPlannerProps> = ({
                   step={500}
                   value={indivSalesInput}
                   onChange={(e) => setIndivSalesInput(e.target.value)}
-                  className="w-full pl-9 pr-4 py-2.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 rounded-xl text-sm font-mono font-bold text-slate-900 dark:text-white focus:outline-none focus:border-sky-500"
+                  className="w-full pl-9 pr-4 py-2.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 rounded-xl text-sm font-mono font-bold text-slate-900 dark:text-white focus:outline-none focus:border-[var(--brand-primary)]"
                 />
               </div>
               <div className="flex flex-wrap items-center gap-1.5 mt-2">
-                {[100000, 150000, 200000].map((preset) => {
+                {[50000, 60000, 250000, 400000, 450000, 650000].map((preset) => {
                   const active = Number(indivSalesInput) === preset;
                   return (
                     <button
@@ -442,8 +500,8 @@ export const MonthlyTargetPlanner: React.FC<MonthlyTargetPlannerProps> = ({
                       onClick={() => setIndivSalesInput(String(preset))}
                       className={`px-2 py-0.5 rounded-md text-[11px] font-mono font-bold border transition-colors cursor-pointer ${
                         active
-                          ? 'bg-sky-600 text-white border-sky-600'
-                          : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-sky-400'
+                          ? 'bg-[var(--brand-primary)] text-white border-[var(--brand-primary)]'
+                          : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-[var(--brand-soft-border)]'
                       }`}
                     >
                       ৳{preset / 1000}k
@@ -466,7 +524,7 @@ export const MonthlyTargetPlanner: React.FC<MonthlyTargetPlannerProps> = ({
                   step={5}
                   value={indivCallsInput}
                   onChange={(e) => setIndivCallsInput(e.target.value)}
-                  className="w-full pl-9 pr-4 py-2.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 rounded-xl text-sm font-mono font-bold text-slate-900 dark:text-white focus:outline-none focus:border-sky-500"
+                  className="w-full pl-9 pr-4 py-2.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 rounded-xl text-sm font-mono font-bold text-slate-900 dark:text-white focus:outline-none focus:border-[var(--brand-primary)]"
                 />
               </div>
               <div className="flex flex-wrap items-center gap-1.5 mt-2">
@@ -479,8 +537,8 @@ export const MonthlyTargetPlanner: React.FC<MonthlyTargetPlannerProps> = ({
                       onClick={() => setIndivCallsInput(String(preset))}
                       className={`px-2 py-0.5 rounded-md text-[11px] font-mono font-bold border transition-colors cursor-pointer ${
                         active
-                          ? 'bg-sky-600 text-white border-sky-600'
-                          : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-sky-400'
+                          ? 'bg-[var(--brand-primary)] text-white border-[var(--brand-primary)]'
+                          : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-[var(--brand-soft-border)]'
                       }`}
                     >
                       {preset} calls
@@ -493,7 +551,7 @@ export const MonthlyTargetPlanner: React.FC<MonthlyTargetPlannerProps> = ({
 
           {/* Selected Advisor Current Performance Context & Submit */}
           {selectedAdvisor && (
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 rounded-xl p-4 sm:p-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 rounded-xl p-4 sm:p-5 tabular-nums">
               <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs sm:text-sm">
                 <div>
                   <span className="text-slate-500 dark:text-slate-400">Current MTD Sales: </span>
@@ -517,7 +575,7 @@ export const MonthlyTargetPlanner: React.FC<MonthlyTargetPlannerProps> = ({
 
               <button
                 type="submit"
-                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-bold shadow-xs transition-colors cursor-pointer shrink-0"
+                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white text-xs sm:text-sm font-bold shadow-xs transition-colors cursor-pointer shrink-0"
               >
                 <Check className="w-4 h-4" />
                 <span>Update {selectedAdvisor.name.split(' ')[0]}'s Target</span>

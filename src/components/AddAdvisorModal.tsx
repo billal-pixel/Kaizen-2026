@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { StationedAdvisor, VirtualAdvisor, TeamType } from '../types';
 import { UserPlus, X } from 'lucide-react';
@@ -96,6 +96,15 @@ export const AddAdvisorModal: React.FC<AddAdvisorModalProps> = ({
     setAdvisorName('');
   };
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
   return (
     <AnimatePresence>
       {isOpen && (
@@ -103,26 +112,36 @@ export const AddAdvisorModal: React.FC<AddAdvisorModalProps> = ({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
+          onClick={onClose}
           className="fixed inset-0 bg-slate-900/50 dark:bg-slate-950/75 backdrop-blur-xs z-50 flex items-center justify-center p-4"
         >
           <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Add New Advisor to Team Kaizen"
             initial={{ scale: 0.95, opacity: 0, y: 15 }}
             animate={{ scale: 1, opacity: 1, y: 0 }}
             exit={{ scale: 0.95, opacity: 0, y: 15 }}
             transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+            onClick={(e) => e.stopPropagation()}
             className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-xl w-full p-6 shadow-2xl relative space-y-4 max-h-[90vh] overflow-y-auto text-slate-900 dark:text-slate-100"
           >
             <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
           <div className="flex items-center gap-2">
-            <UserPlus className="w-5 h-5 text-sky-600 dark:text-sky-400" />
+            <UserPlus className="w-5 h-5 text-[var(--brand-primary)]" />
             <h3 className="text-base font-bold text-slate-900 dark:text-white">Add New Advisor to Team Kaizen</h3>
           </div>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close modal"
+            className="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+          >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+        <form onSubmit={handleSubmit} className="space-y-4 text-xs tabular-nums">
           <div>
             <label className="block text-slate-700 dark:text-slate-200 font-bold mb-1">Select Team *</label>
             <div className="grid grid-cols-2 gap-2">
@@ -131,7 +150,7 @@ export const AddAdvisorModal: React.FC<AddAdvisorModalProps> = ({
                 onClick={() => setTeamType('stationed')}
                 className={`py-2 rounded-lg font-bold border text-xs transition-all cursor-pointer ${
                   teamType === 'stationed'
-                    ? 'bg-sky-50 text-sky-700 border-sky-500 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-500'
+                    ? 'bg-[var(--brand-soft-bg)] text-[var(--brand-primary)] border-[var(--brand-primary)]'
                     : 'bg-slate-50 text-slate-600 border-slate-200 hover:text-slate-900 dark:bg-slate-800/70 dark:text-slate-300 dark:border-slate-700 dark:hover:text-white'
                 }`}
               >
@@ -142,7 +161,7 @@ export const AddAdvisorModal: React.FC<AddAdvisorModalProps> = ({
                 onClick={() => setTeamType('virtual')}
                 className={`py-2 rounded-lg font-bold border text-xs transition-all cursor-pointer ${
                   teamType === 'virtual'
-                    ? 'bg-sky-50 text-sky-700 border-sky-500 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-500'
+                    ? 'bg-[var(--brand-soft-bg)] text-[var(--brand-primary)] border-[var(--brand-primary)]'
                     : 'bg-slate-50 text-slate-600 border-slate-200 hover:text-slate-900 dark:bg-slate-800/70 dark:text-slate-300 dark:border-slate-700 dark:hover:text-white'
                 }`}
               >

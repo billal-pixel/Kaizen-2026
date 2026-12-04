@@ -1,5 +1,6 @@
 import Papa from 'papaparse';
 import { StationedAdvisor, VirtualAdvisor } from '../types';
+import { getMonthlyTargetForAdvisor } from '../data/monthlyTargets';
 
 export const cleanNum = (val: any, defaultVal = 0): number => {
   if (val === undefined || val === null || val === '') return defaultVal;
@@ -225,7 +226,8 @@ export const parseMatrixData = (rawData: any[][], targetTeam: 'auto' | 'statione
       
       // Col 26: Final Sales Data, Col 28: Total KPI Score, Col 29: KPI Grade, Col 30: KPI Amount, Col 31: Advisor Sales Target
       const finalSalesData = salesCol !== -1 && row[salesCol] !== undefined ? cleanNum(row[salesCol]) : cleanNum(row[26]);
-      const advisorSalesTarget = salesTargetCol !== -1 && row[salesTargetCol] !== undefined ? cleanNum(row[salesTargetCol]) : cleanNum(row[31]);
+      const parsedSalesTarget = salesTargetCol !== -1 && row[salesTargetCol] !== undefined ? cleanNum(row[salesTargetCol]) : cleanNum(row[31]);
+      const advisorSalesTarget = parsedSalesTarget > 0 ? parsedSalesTarget : getMonthlyTargetForAdvisor('stationed', subTeam);
       const joiningDate = joiningCol !== -1 && row[joiningCol] !== undefined ? cleanStr(row[joiningCol]) : cleanStr(row[9]);
       const tenureMonths = tenureCol !== -1 && row[tenureCol] !== undefined ? cleanNum(row[tenureCol]) : cleanNum(row[10]);
       const totalKpiScore = kpiCol !== -1 && row[kpiCol] !== undefined ? cleanNum(row[kpiCol]) : cleanNum(row[28]);
@@ -329,7 +331,8 @@ export const parseMatrixData = (rawData: any[][], targetTeam: 'auto' | 'statione
         : (row[18] !== undefined && String(row[18]).includes('%') ? cleanStr(row[18], '100%') : '100%');
       const ceCount = ceCol !== -1 && row[ceCol] !== undefined ? cleanNum(row[ceCol]) : 0; // Do not read Col 18 (QA Score) as CE Count
       const finalSales = salesCol !== -1 && row[salesCol] !== undefined ? cleanNum(row[salesCol]) : cleanNum(row[25]);
-      const advisorSalesTarget = salesTargetCol !== -1 && row[salesTargetCol] !== undefined ? cleanNum(row[salesTargetCol]) : 0;
+      const parsedSalesTarget = salesTargetCol !== -1 && row[salesTargetCol] !== undefined ? cleanNum(row[salesTargetCol]) : 0;
+      const advisorSalesTarget = parsedSalesTarget > 0 ? parsedSalesTarget : getMonthlyTargetForAdvisor('virtual', subTeam);
       const overallKpi = kpiCol !== -1 && row[kpiCol] !== undefined ? cleanStr(row[kpiCol], 'PIP') : cleanStr(row[27], 'PIP');
       const exam = examCol !== -1 && row[examCol] !== undefined ? cleanStr(row[examCol], '0%') : cleanStr(row[28], '0%');
       const ttAmount = ttAmtCol !== -1 && row[ttAmtCol] !== undefined ? cleanNum(row[ttAmtCol]) : cleanNum(row[29]);

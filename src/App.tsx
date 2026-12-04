@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
+import { ArrowUp } from 'lucide-react';
 import './index.css';
 import { 
   StationedAdvisor, 
@@ -35,7 +36,6 @@ import { SyncErrorAlert } from './components/SyncErrorAlert';
 import { useAutoRefresh } from './hooks/useAutoRefresh';
 import { ThreeBackground, ThreeBgStyle, ThreeBgIntensity, ThreeBgPalette } from './components/ThreeBackground';
 import { ThreeBgModal } from './components/ThreeBgModal';
-import { ThreeBgWidget } from './components/ThreeBgWidget';
 import { CallPitchModal } from './components/CallPitchModal';
 import { TargetView } from './components/TargetView';
 
@@ -83,7 +83,7 @@ export default function App() {
   const teamLeaderName = "Muhammad Billal";
 
   const PRIMARY_LIVE_SHEET = 'https://docs.google.com/spreadsheets/d/1r0_mnl6zERztFzIVU54RvwZ2z5kRVRf2JWLoGUrDzys/edit#gid=0';
-  const DATA_VERSION = 'kaizen_v48_nov_target_sync';
+  const DATA_VERSION = 'kaizen_v49_dec26_targets';
 
   // Snapshot initial version before any state initializers write to localStorage
   const initialSavedVersion = useMemo(() => localStorage.getItem('kaizen_data_version'), []);
@@ -134,9 +134,15 @@ export default function App() {
   });
 
   const [themePalette, setThemePalette] = useState<ThemePalette>(() => {
+    const initialized = localStorage.getItem('kaizen_palette_default_v6');
+    if (!initialized) {
+      localStorage.setItem('kaizen_palette_default_v6', 'true');
+      localStorage.setItem('kaizen_theme_palette', 'indigo');
+      return 'indigo';
+    }
     const saved = localStorage.getItem('kaizen_theme_palette');
     if (saved === 'ocean' || saved === 'indigo' || saved === 'emerald' || saved === 'slate') return saved;
-    return 'ocean';
+    return 'indigo';
   });
 
   const [systemPrefersDark, setSystemPrefersDark] = useState<boolean>(() => {
@@ -189,6 +195,16 @@ export default function App() {
     }
     root.setAttribute('data-palette', themePalette);
   }, [resolvedTheme, themePalette]);
+
+  // Smooth "Back to Top" floating button visibility
+  const [showScrollTop, setShowScrollTop] = useState(false);
+  useEffect(() => {
+    const onScroll = () => {
+      setShowScrollTop(window.scrollY > 420);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   // Persistent State with LocalStorage & Automatic Migration to fresh synced data
   const [stationedAdvisors, setStationedAdvisors] = useState<StationedAdvisor[]>(() => {
@@ -316,11 +332,17 @@ export default function App() {
     }, 2800);
   }, []);
 
-  // 3D Background Experiences State
+  // 3D Background Experiences State (serene solid canvas default; opt-in via Appearance / ⌘K)
   const [isThreeBgModalOpen, setIsThreeBgModalOpen] = useState(false);
   const [threeBgEnabled, setThreeBgEnabled] = useState<boolean>(() => {
+    const initializedV2 = localStorage.getItem('kaizen_3d_bg_default_v2');
+    if (!initializedV2) {
+      localStorage.setItem('kaizen_3d_bg_default_v2', 'true');
+      localStorage.setItem('kaizen_3d_bg_enabled', 'false');
+      return false;
+    }
     const saved = localStorage.getItem('kaizen_3d_bg_enabled');
-    return saved !== null ? JSON.parse(saved) : true;
+    return saved !== null ? JSON.parse(saved) : false;
   });
   const [threeBgStyle, setThreeBgStyle] = useState<ThreeBgStyle>(() => {
     const saved = localStorage.getItem('kaizen_3d_bg_style') as ThreeBgStyle;
@@ -457,10 +479,41 @@ export default function App() {
     setCallRecords((prev) => prev.map((r) => (r.id === updated.id ? updated : r)));
   }, []);
 
+  // Persist manual/December'26 target overrides so auto-sync never clobbers updated quotas
+  const saveTargetOverrides = useCallback(
+    (entries: Array<{ id: string; salesTarget?: number; callTarget?: number }>) => {
+      try {
+        const raw = localStorage.getItem('kaizen_target_overrides');
+        const map: Record<string, { salesTarget?: number; callTarget?: number }> = raw ? JSON.parse(raw) : {};
+        entries.forEach(({ id, salesTarget, callTarget }) => {
+          map[id] = {
+            ...(map[id] || {}),
+            ...(salesTarget !== undefined ? { salesTarget } : {}),
+            ...(callTarget !== undefined ? { callTarget } : {}),
+          };
+        });
+        localStorage.setItem('kaizen_target_overrides', JSON.stringify(map));
+      } catch {
+        // Ignore storage errors
+      }
+    },
+    []
+  );
+
   // Handlers for Stationed Team
-  const handleUpdateStationed = useCallback((updated: StationedAdvisor) => {
-    setStationedAdvisors((prev) => prev.map((a) => (a.id === updated.id ? updated : a)));
-  }, []);
+  const handleUpdateStationed = useCallback(
+    (updated: StationedAdvisor) => {
+      saveTargetOverrides([
+        {
+          id: updated.id,
+          salesTarget: updated.advisorSalesTarget,
+          callTarget: updated.advisorCallTarget,
+        },
+      ]);
+      setStationedAdvisors((prev) => prev.map((a) => (a.id === updated.id ? updated : a)));
+    },
+    [saveTargetOverrides]
+  );
 
   const handleDeleteStationed = useCallback((id: string) => {
     setStationedAdvisors((prev) => prev.filter((a) => a.id !== id));
@@ -471,9 +524,19 @@ export default function App() {
   }, []);
 
   // Handlers for Virtual Team
-  const handleUpdateVirtual = useCallback((updated: VirtualAdvisor) => {
-    setVirtualAdvisors((prev) => prev.map((a) => (a.id === updated.id ? updated : a)));
-  }, []);
+  const handleUpdateVirtual = useCallback(
+    (updated: VirtualAdvisor) => {
+      saveTargetOverrides([
+        {
+          id: updated.id,
+          salesTarget: updated.advisorSalesTarget,
+          callTarget: updated.advisorCallTarget,
+        },
+      ]);
+      setVirtualAdvisors((prev) => prev.map((a) => (a.id === updated.id ? updated : a)));
+    },
+    [saveTargetOverrides]
+  );
 
   const handleDeleteVirtual = useCallback((id: string) => {
     setVirtualAdvisors((prev) => prev.filter((a) => a.id !== id));
@@ -486,6 +549,7 @@ export default function App() {
   // Batch update monthly sales & call targets
   const handleBatchUpdateTargets = useCallback(
     (updates: Array<{ id: string; division: 'stationed' | 'virtual'; salesTarget: number; callTarget: number }>) => {
+      saveTargetOverrides(updates);
       const stationedMap = new Map<string, { salesTarget: number; callTarget: number }>();
       const virtualMap = new Map<string, { salesTarget: number; callTarget: number }>();
 
@@ -519,7 +583,7 @@ export default function App() {
         );
       }
     },
-    []
+    [saveTargetOverrides]
   );
 
   // Handlers for Tasks
@@ -548,17 +612,47 @@ export default function App() {
     setTimeLogs((prev) => prev.filter((l) => l.id !== id));
   }, []);
 
-  // Import handlers from Google Sheet / CSV (with equality check to prevent blinking)
+  // Import handlers from Google Sheet / CSV (preserving custom/December'26 target overrides)
+  const applyTargetOverrides = <T extends { id: string; advisorSalesTarget?: number; advisorCallTarget?: number }>(
+    list: T[],
+    prevList: T[]
+  ): T[] => {
+    let overrides: Record<string, { salesTarget?: number; callTarget?: number }> = {};
+    try {
+      const raw = localStorage.getItem('kaizen_target_overrides');
+      if (raw) overrides = JSON.parse(raw);
+    } catch {
+      overrides = {};
+    }
+    const prevById = new Map(prevList.map((p) => [p.id, p]));
+    return list.map((item) => {
+      const ov = overrides[item.id];
+      const prev = prevById.get(item.id);
+      return {
+        ...item,
+        advisorSalesTarget:
+          ov?.salesTarget !== undefined
+            ? ov.salesTarget
+            : item.advisorSalesTarget || prev?.advisorSalesTarget,
+        advisorCallTarget:
+          ov?.callTarget !== undefined
+            ? ov.callTarget
+            : item.advisorCallTarget ?? prev?.advisorCallTarget,
+      };
+    });
+  };
+
   const handleImportStationedData = useCallback((imported: StationedAdvisor[], replace = true) => {
     const cleanImported = deduplicateStationed(imported);
     if (replace) {
       setStationedAdvisors((prev) => {
         const cleanPrev = deduplicateStationed(prev);
-        if (JSON.stringify(cleanPrev) === JSON.stringify(cleanImported)) return cleanPrev;
-        return cleanImported;
+        const merged = applyTargetOverrides(cleanImported, cleanPrev);
+        if (JSON.stringify(cleanPrev) === JSON.stringify(merged)) return cleanPrev;
+        return merged;
       });
     } else {
-      setStationedAdvisors((prev) => deduplicateStationed([...cleanImported, ...prev]));
+      setStationedAdvisors((prev) => deduplicateStationed([...applyTargetOverrides(cleanImported, prev), ...prev]));
     }
   }, []);
 
@@ -567,11 +661,12 @@ export default function App() {
     if (replace) {
       setVirtualAdvisors((prev) => {
         const cleanPrev = deduplicateVirtual(prev);
-        if (JSON.stringify(cleanPrev) === JSON.stringify(cleanImported)) return cleanPrev;
-        return cleanImported;
+        const merged = applyTargetOverrides(cleanImported, cleanPrev);
+        if (JSON.stringify(cleanPrev) === JSON.stringify(merged)) return cleanPrev;
+        return merged;
       });
     } else {
-      setVirtualAdvisors((prev) => deduplicateVirtual([...cleanImported, ...prev]));
+      setVirtualAdvisors((prev) => deduplicateVirtual([...applyTargetOverrides(cleanImported, prev), ...prev]));
     }
   }, []);
 
@@ -595,17 +690,17 @@ export default function App() {
   });
 
   const handleResetData = useCallback(() => {
-    if (window.confirm("Reset all advisor records, tasks, and time logs back to default Kaizen initial data?")) {
-      setStationedAdvisors(initialStationedAdvisors);
-      setVirtualAdvisors(initialVirtualAdvisors);
-      setTasks(initialTasks);
-      setTimeLogs(initialTimeLogs);
-      localStorage.removeItem('kaizen_stationed_advisors');
-      localStorage.removeItem('kaizen_virtual_advisors');
-      localStorage.removeItem('kaizen_tasks');
-      localStorage.removeItem('kaizen_time_logs');
-    }
-  }, []);
+    setStationedAdvisors(initialStationedAdvisors);
+    setVirtualAdvisors(initialVirtualAdvisors);
+    setTasks(initialTasks);
+    setTimeLogs(initialTimeLogs);
+    localStorage.removeItem('kaizen_stationed_advisors');
+    localStorage.removeItem('kaizen_virtual_advisors');
+    localStorage.removeItem('kaizen_tasks');
+    localStorage.removeItem('kaizen_time_logs');
+    localStorage.removeItem('kaizen_target_overrides');
+    showToast('Reset dashboard records to default Kaizen baseline.', 'info');
+  }, [showToast]);
 
   // Summary figures
   const totalStationedSales = stationedAdvisors.reduce((a, c) => a + c.finalSalesData, 0);
@@ -700,6 +795,7 @@ export default function App() {
                 callRecords={callRecords}
                 onNavigateTab={(tab) => setActiveTab(tab as any)}
                 onSelectAdvisor={(advisor, type) => handleOpenAdvisorDetails(advisor, type)}
+                onOpenPitchModal={() => setIsPitchModalOpen(true)}
               />
             )}
 
@@ -707,8 +803,6 @@ export default function App() {
               <TargetView
                 stationedAdvisors={stationedAdvisors}
                 virtualAdvisors={virtualAdvisors}
-                onUpdateStationed={handleUpdateStationed}
-                onUpdateVirtual={handleUpdateVirtual}
                 onBatchUpdateTargets={handleBatchUpdateTargets}
                 onSelectAdvisor={(advisor, type) => handleOpenAdvisorDetails(advisor, type)}
                 onShowToast={showToast}
@@ -751,6 +845,8 @@ export default function App() {
                 onDeleteRecord={handleDeleteCallRecord}
                 onUpdateRecord={handleUpdateCallRecord}
                 onSelectAdvisor={(advisor, type) => handleOpenAdvisorDetails(advisor, type)}
+                onOpenPitchModal={() => setIsPitchModalOpen(true)}
+                onShowToast={showToast}
               />
             )}
 
@@ -792,31 +888,39 @@ export default function App() {
         </AnimatePresence>
         </div>
 
-        {/* Clean Executive Footer */}
-        <footer className="flex flex-col sm:flex-row justify-between items-center text-xs text-slate-500 dark:text-slate-400 font-medium bg-white/90 dark:bg-slate-900/90 px-6 py-4 rounded-xl border border-slate-200/80 dark:border-slate-800 mt-12 gap-2">
+        {/* Clean Editorial Footer */}
+        <footer className="flex flex-col sm:flex-row justify-between items-center text-xs text-stone-500 dark:text-slate-400 font-medium bg-white dark:bg-[#131720] px-6 py-4 rounded-xl border border-stone-200/80 dark:border-white/[0.075] mt-12 gap-2">
           <div>
             10 Minute School <span aria-hidden="true">·</span> Team Kaizen Operations
           </div>
           <div>
-            Team Lead: <span className="text-slate-900 dark:text-slate-100 font-semibold">{teamLeaderName}</span>
+            Team Lead: <span className="text-zinc-900 dark:text-slate-100 font-semibold">{teamLeaderName}</span>
           </div>
-          <div className="font-mono text-[11px] text-slate-400 dark:text-slate-500">
+          <div className="font-mono text-[11px] text-stone-400 dark:text-slate-500">
             Press ⌘K to search or 1–8 to switch views
           </div>
         </footer>
       </main>
       </div>
 
-      {/* Floating 3D Background Quick Switcher Widget */}
-      <ThreeBgWidget
-        enabled={threeBgEnabled}
-        onToggleEnabled={handleToggleThreeBg}
-        style={threeBgStyle}
-        onSelectStyle={handleSelectThreeBgStyle}
-        intensity={threeBgIntensity}
-        onSelectIntensity={handleSelectThreeBgIntensity}
-        onOpenModal={() => setIsThreeBgModalOpen(true)}
-      />
+      {/* Floating Back-to-Top Compact Circular Action */}
+      <AnimatePresence>
+        {showScrollTop && (
+          <motion.button
+            type="button"
+            initial={{ opacity: 0, y: 12, scale: 0.92 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 12, scale: 0.92 }}
+            transition={{ duration: 0.16 }}
+            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            aria-label="Back to top"
+            title="Scroll back to top"
+            className="fixed bottom-5 right-5 z-30 w-9 h-9 rounded-full bg-white dark:bg-[#131720] border border-stone-200 dark:border-white/10 text-zinc-700 dark:text-slate-200 hover:text-[var(--brand-primary)] hover:border-[var(--brand-soft-border)] shadow-lg flex items-center justify-center cursor-pointer transition-colors"
+          >
+            <ArrowUp className="w-4 h-4" />
+          </motion.button>
+        )}
+      </AnimatePresence>
 
       {/* 3D Background Experiences Settings Modal */}
       <ThreeBgModal
@@ -898,30 +1002,32 @@ export default function App() {
           setIsCommandPaletteOpen(false);
           setIsThreeBgModalOpen(true);
         }}
+        onToggleTheme={handleToggleTheme}
+        onSyncNow={() => {
+          triggerManualRefresh();
+        }}
         onShowToast={showToast}
       />
 
       {/* Global Toast Notification */}
       <Toast toast={toast} onClose={() => setToast(null)} />
 
-      {selectedAdvisor && (
-        <AdvisorDetailModal
-          advisor={selectedAdvisor.advisor}
-          type={selectedAdvisor.type}
-          stationedAdvisors={stationedAdvisors}
-          virtualAdvisors={virtualAdvisors}
-          tasks={tasks}
-          timeLogs={timeLogs}
-          callRecords={callRecords}
-          onClose={() => setSelectedAdvisor(null)}
-          onAddTask={handleAddTask}
-          onAddCallRecord={handleAddCallRecord}
-          onUpdate={(updated) => {
-            if (selectedAdvisor.type === 'stationed') handleUpdateStationed(updated);
-            else handleUpdateVirtual(updated);
-          }}
-        />
-      )}
+      <AdvisorDetailModal
+        advisor={selectedAdvisor?.advisor ?? null}
+        type={selectedAdvisor?.type ?? 'stationed'}
+        stationedAdvisors={stationedAdvisors}
+        virtualAdvisors={virtualAdvisors}
+        tasks={tasks}
+        timeLogs={timeLogs}
+        callRecords={callRecords}
+        onClose={() => setSelectedAdvisor(null)}
+        onAddTask={handleAddTask}
+        onAddCallRecord={handleAddCallRecord}
+        onUpdate={(updated) => {
+          if (selectedAdvisor?.type === 'stationed') handleUpdateStationed(updated);
+          else handleUpdateVirtual(updated);
+        }}
+      />
     </div>
   );
 }
